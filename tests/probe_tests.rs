@@ -20,13 +20,18 @@ struct TempDir {
 
 impl TempDir {
     fn new(label: &str) -> Self {
-        let id = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!(
-            "outspec-probe-test-{label}-{}-{id}",
-            std::process::id()
-        ));
-        fs::create_dir_all(&dir).expect("create temp test dir");
-        Self { path: dir }
+        loop {
+            let id = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+            let dir = std::env::temp_dir().join(format!(
+                "outspec-probe-test-{label}-{}-{id}",
+                std::process::id()
+            ));
+            match fs::create_dir(&dir) {
+                Ok(()) => return Self { path: dir },
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(error) => panic!("create unique temp test dir: {error}"),
+            }
+        }
     }
 
     fn path(&self) -> &Path {
@@ -46,7 +51,13 @@ fn write_test_executable(dir: &Path, name: &str, unix_body: &str, _win_body: &st
 
     let path = dir.join(format!("{name}.sh"));
     let script = format!("#!/bin/sh\n{unix_body}\n");
-    fs::write(&path, script).expect("write unix test script");
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .expect("create unique unix test script");
+    std::io::Write::write_all(&mut file, script.as_bytes()).expect("write unix test script");
+    drop(file);
     let mut perms = fs::metadata(&path).expect("script metadata").permissions();
     perms.set_mode(0o755);
     fs::set_permissions(&path, perms).expect("chmod +x test script");
@@ -57,7 +68,13 @@ fn write_test_executable(dir: &Path, name: &str, unix_body: &str, _win_body: &st
 fn write_test_executable(dir: &Path, name: &str, _unix_body: &str, win_body: &str) -> PathBuf {
     let path = dir.join(format!("{name}.cmd"));
     let script = format!("@echo off\r\n{win_body}\r\n");
-    fs::write(&path, script).expect("write windows test script");
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .expect("create unique windows test script");
+    std::io::Write::write_all(&mut file, script.as_bytes()).expect("write windows test script");
+    drop(file);
     path
 }
 
@@ -362,4 +379,12 @@ fn ffprobe_args_mark_a_dash_prefixed_path_as_the_input() {
     let args = build_ffprobe_args(path);
     assert_eq!(args[args.len() - 2], OsString::from("-i"));
     assert_eq!(args[args.len() - 1], OsString::from("-clip.mp4"));
+}
+
+
+#[test]
+fn temp_dirs_with_same_label_are_never_reused() {
+    let first = TempDir::new("exclusive");
+    let second = TempDir::new("exclusive");
+    assert_ne!(first.path(), second.path());
 }
