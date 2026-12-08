@@ -74,6 +74,7 @@ fn builds_discrete_ffprobe_args_preserving_spaces_and_unicode() {
             OsString::from("-show_streams"),
             OsString::from("-of"),
             OsString::from("json"),
+            OsString::from("-i"),
             OsString::from("deliveries/final export 日本語.mp4"),
         ]
     );
@@ -353,4 +354,13 @@ fn probe_process_rejects_stdout_exceeding_max_stdout_bytes() {
         ),
         "expected OutputTooLarge, got {err:?}"
     );
+}
+
+
+#[test]
+fn ffprobe_args_mark_a_dash_prefixed_path_as_the_input() {
+    let path = Path::new("-clip.mp4");
+    let args = build_ffprobe_args(path);
+    assert_eq!(args[args.len() - 2], OsString::from("-i"));
+    assert_eq!(args[args.len() - 1], OsString::from("-clip.mp4"));
 }

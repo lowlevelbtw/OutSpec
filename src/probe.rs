@@ -29,6 +29,8 @@ pub fn build_ffprobe_args(input: &Path) -> Vec<OsString> {
         OsString::from("-show_streams"),
         OsString::from("-of"),
         OsString::from("json"),
+        // Make the next argument unambiguously the input, even when its name begins with '-'.
+        OsString::from("-i"),
         input.as_os_str().to_os_string(),
     ]
 }
