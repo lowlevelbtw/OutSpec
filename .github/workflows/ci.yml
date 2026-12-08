@@ -67,24 +67,48 @@ jobs:
           file target/aarch64-apple-darwin/release/outspec | grep -q 'arm64'
           python3 scripts/package_release.py --target aarch64-apple-darwin --version v0.1.0-ci --binary target/aarch64-apple-darwin/release/outspec --output-dir dist
           python3 scripts/verify_release_package.py --archive dist/outspec-v0.1.0-ci-aarch64-apple-darwin.tar.gz --target aarch64-apple-darwin
+      - name: Upload native Windows binary for smoke test
+        if: matrix.toolchain == 'stable' && runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: outspec-smoke-${{ matrix.os }}
+          path: target/release/outspec.exe
+          if-no-files-found: error
+          retention-days: 1
+      - name: Upload native Unix binary for smoke test
+        if: matrix.toolchain == 'stable' && runner.os != 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: outspec-smoke-${{ matrix.os }}
+          path: target/release/outspec
+          if-no-files-found: error
+          retention-days: 1
   ffprobe-smoke:
     name: Real FFprobe end-to-end smoke (${{ matrix.os }})
+    needs: check
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-22.04
+            artifact_os: ubuntu-latest
             python: python3
             binary: target/release/outspec
           - os: windows-latest
+            artifact_os: windows-latest
             python: python
             binary: target/release/outspec.exe
           - os: macos-15-intel
+            artifact_os: macos-15-intel
             python: python3
             binary: target/release/outspec
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: outspec-smoke-${{ matrix.artifact_os }}
+          path: target/release
       - name: Install FFmpeg / FFprobe on Ubuntu
         if: runner.os == 'Linux'
         run: |
@@ -111,9 +135,5 @@ jobs:
           fi
           ffmpeg -version
           ffprobe -version
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
-        with:
-          toolchain: stable
-      - run: cargo build --locked --release
       - name: Run real-FFprobe smoke suite
         run: ${{ matrix.python }} scripts/ci_smoke.py ${{ matrix.binary }}
