@@ -45,10 +45,10 @@ This document records the concrete engineering decisions made for OutSpec v0.1.0
 
 | Crate | Version | Purpose | License | MSRV Status |
 |---|---|---|---|---|
-| `clap` | `4.5` (`derive`) | CLI argument parsing, `--help`, `--version`, `PathBuf` handling | MIT / Apache-2.0 | Expected `<= 1.85.0` (**unverified** in offline sandbox) |
-| `serde` | `1.0` (`derive`) | Strict TOML deserialization (`deny_unknown_fields`) & JSON serialization | MIT / Apache-2.0 | Expected `<= 1.85.0` (**unverified** in offline sandbox) |
-| `serde_json` | `1.0` | Defensive `Value`-based FFprobe JSON parsing & JSON report rendering | MIT / Apache-2.0 | Expected `<= 1.85.0` (**unverified** in offline sandbox) |
-| `toml` | `0.8` | TOML delivery profile parsing | MIT / Apache-2.0 | Expected `<= 1.85.0` (**unverified** in offline sandbox) |
+| `clap` | `4.5` (`derive`) | CLI argument parsing, `--help`, `--version`, `PathBuf` handling | MIT / Apache-2.0 | Verified by GitHub Actions using Rust 1.85.0 (2026-12-08) |
+| `serde` | `1.0` (`derive`) | Strict TOML deserialization (`deny_unknown_fields`) & JSON serialization | MIT / Apache-2.0 | Verified by GitHub Actions using Rust 1.85.0 (2026-12-08) |
+| `serde_json` | `1.0` | Defensive `Value`-based FFprobe JSON parsing & JSON report rendering | MIT / Apache-2.0 | Verified by GitHub Actions using Rust 1.85.0 (2026-12-08) |
+| `toml` | `0.8` | TOML delivery profile parsing | MIT / Apache-2.0 | Verified by GitHub Actions using Rust 1.85.0 (2026-12-08) |
 
 `thiserror` and `wait-timeout` were intentionally omitted because manual `Display`/`Error` and pure-`std` bounded polling keep the dependency tree minimal.
 

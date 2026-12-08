@@ -4,7 +4,7 @@
 
 OutSpec is a local, read-only Rust CLI that validates an audio/video file against a reusable TOML delivery profile using FFprobe and pinpoints every mismatch with actionable remediation hints.
 
-> **Status:** v0.1.0 release candidate (`Implemented — pending Windows build/test verification`). Treat **OutSpec** as a working name until trademark/namespace checks are completed prior to public release.
+> **Status:** v0.1.0 release candidate. On `main`, GitHub Actions passes formatting, Clippy, tests, and release builds on Windows stable, Ubuntu stable, and Ubuntu Rust 1.85.0; macOS stable is still queued. A real-media smoke test against an installed FFprobe and a formal release tag/binary assets remain outstanding. Treat **OutSpec** as a working name until trademark/namespace checks are completed before a stable release.
 
 ## Why OutSpec
 

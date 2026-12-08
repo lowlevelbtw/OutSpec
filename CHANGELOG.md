@@ -4,9 +4,9 @@ All notable changes to OutSpec are documented in this file.
 
 ## [Unreleased] — v0.1.0 Release Candidate
 
-**Verification status:** Implementation package assembled; Cargo build, Clippy, test execution, and Windows smoke testing are **pending** on the owner's Windows machine. Not yet released or tagged.
+**Verification status (2026-12-08):** On `main`, GitHub Actions passes formatting, Clippy, tests, and release builds on Windows stable, Ubuntu stable, and Ubuntu Rust 1.85.0. The macOS stable job is queued and has not completed. Automated tests use controlled process fixtures and FFprobe JSON fixtures; a real-media smoke test with an installed FFprobe remains to be run before a stable release. No release tag or binary assets have been published.
 
-### Implemented (Pending Runtime/Build Verification)
+### Implemented (Windows/Linux CI verified; macOS pending)
 
 - Strict, versioned TOML delivery profile loader (`schema_version = 1`, `deny_unknown_fields`, semantic validation, exact GCD-reduced positive rational frame rates).
 - Read-only FFprobe process adapter using discrete `std::process::Command` arguments (no shell interpolation), concurrent bounded stdout/stderr draining, 30-second execution timeout with child termination/reaping, and defensive JSON normalization.
