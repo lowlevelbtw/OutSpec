@@ -18,11 +18,14 @@ from verify_release_package import (  # noqa: E402
 
 class ReleasePackageVerifierTests(unittest.TestCase):
     def test_canonicalizes_safe_relative_member_names(self) -> None:
+        slash = chr(92)
+        windows_path = "package" + slash + "docs" + slash + "README.md"
         self.assertEqual(safe_member_name("package/docs/README.md"), "package/docs/README.md")
-        self.assertEqual(safe_member_name(r"package\\docs\\README.md"), "package/docs/README.md")
+        self.assertEqual(safe_member_name(windows_path), "package/docs/README.md")
         self.assertEqual(safe_member_name("package/docs/"), "package/docs")
 
     def test_rejects_absolute_traversal_drive_and_ambiguous_paths(self) -> None:
+        slash = chr(92)
         unsafe = (
             "",
             "/etc/passwd",
@@ -33,12 +36,12 @@ class ReleasePackageVerifierTests(unittest.TestCase):
             "C:/outside.exe",
             "C:outside.exe",
             "package/file.txt:stream",
-            r"\\\\server\\share\\outside.exe",
+            slash * 2 + "server" + slash + "share" + slash + "outside.exe",
             "package/docs//",
-            "package/\\x00README.md",
+            "package/" + chr(0) + "README.md",
         )
         for name in unsafe:
-            with self.subTest(name=name):
+            with self.subTest(name=repr(name)):
                 with self.assertRaises(ValueError):
                     safe_member_name(name)
 
