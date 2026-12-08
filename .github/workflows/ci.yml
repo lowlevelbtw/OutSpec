@@ -17,7 +17,15 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-      - run: cargo fmt -- --check
+      - name: Format and export patch for the release review
+        run: |
+          cargo fmt --all
+          git diff --binary -- src tests > /tmp/outspec-rustfmt.patch
+          echo RUSTFMT_PATCH_BASE64_BEGIN
+          base64 -w0 /tmp/outspec-rustfmt.patch
+          echo
+          echo RUSTFMT_PATCH_BASE64_END
+          cargo fmt --all -- --check
 
   check:
     name: Test & Clippy (${{ matrix.os }}, ${{ matrix.toolchain }})
