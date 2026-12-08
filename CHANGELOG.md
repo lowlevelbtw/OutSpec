@@ -2,11 +2,11 @@
 
 All notable changes to OutSpec are documented in this file.
 
-## [Unreleased] — v0.1.0 Release Candidate
+## [Unreleased] — v0.1.0-rc1 Release Candidate
 
 **Release state:** Not published. The source candidate is on `main`; no GitHub Release tag or binary assets have been published. The tag-triggered workflow builds platform archives and creates a draft GitHub Release for owner review. A merge or a green CI run is not itself a release.
 
-### Included in the v0.1.0 candidate
+### Included in the v0.1.0-rc1 candidate
 
 - Strict, versioned TOML delivery profiles (`schema_version = 1`) with unknown-key rejection, semantic validation, and exact rational frame-rate rules.
 - Read-only FFprobe process adapter using discrete `std::process::Command` arguments, explicit `-i` input selection, concurrent bounded stdout/stderr draining, a 30-second timeout, and defensive JSON normalization.

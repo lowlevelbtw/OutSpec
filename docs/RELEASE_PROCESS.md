@@ -4,7 +4,7 @@ OutSpec releases are built from reviewed Git tags. A tag is a public version bou
 
 ## Before creating a tag
 
-1. Confirm the version and project name are approved for public use. `OutSpec` remains a working name until the owner completes trademark and namespace checks.
+1. Confirm the version and project name are approved for public use. The release tag must match the Cargo package version exactly after removing the leading `v`; the release workflow enforces this. `OutSpec` remains a working name until the owner completes trademark and namespace checks.
 2. Confirm CI is green on the exact `main` commit: formatting, Windows/Linux/macOS Intel/macOS Apple Silicon builds and tests, the Rust 1.85 MSRV job, native real-FFprobe synthetic-media smoke tests on all four native targets, and package verification.
 3. Run real customer-media smoke tests on each intended operating system and CPU architecture with FFprobe installed. Record OS, CPU architecture, Rust version, FFprobe version, commands, and observed results. The native M1 CI job proves that the Apple-silicon executable launches and validates generated media on a hosted ARM runner; customer media still needs separate validation.
 4. Review `CHANGELOG.md`, `AUTHORS.md`, the Apache-2.0 license, release notes, and generated installation instructions.
@@ -15,7 +15,7 @@ OutSpec releases are built from reviewed Git tags. A tag is a public version bou
 
 ## Build and draft publication
 
-Push a tag matching `v*` (for example, `v0.1.0-rc2`). The `Release` workflow:
+Push a tag matching `v*` (for example, `v0.1.0-rc1`). The `Release` workflow:
 
 - runs formatting, Clippy, tests, and native synthetic-media FFprobe smoke tests on Windows, Linux, macOS Intel, and macOS Apple Silicon;
 - builds Linux x86-64, Windows x86-64, macOS Intel, and macOS Apple Silicon on matching native runners;

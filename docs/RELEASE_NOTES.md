@@ -1,4 +1,4 @@
-# OutSpec v0.1.0 Release Candidate
+# OutSpec v0.1.0-rc1 Release Candidate
 
 OutSpec is a local, read-only Rust CLI that validates one audio/video file against one strict TOML delivery profile using FFprobe.
 

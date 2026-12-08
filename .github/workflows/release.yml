@@ -58,6 +58,15 @@ jobs:
         with:
           toolchain: stable
           target: ${{ matrix.target }}
+      - name: Verify release tag matches Cargo package version
+        shell: bash
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          package_version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
+          if [[ -z "$package_version" || "$tag_version" != "$package_version" ]]; then
+            echo "::error::Release tag version ($tag_version) must match Cargo package version ($package_version)." >&2
+            exit 1
+          fi
       - name: Verify source on native runner
         shell: bash
         run: |
