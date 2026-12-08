@@ -1,0 +1,126 @@
+name: Release
+on:
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: macos-15-intel
+            target: aarch64-apple-darwin
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install FFmpeg / FFprobe on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ffmpeg
+      - name: Install FFmpeg / FFprobe on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+          }
+          $chocoBin = Join-Path $env:ChocolateyInstall "bin"
+          Add-Content -Path $env:GITHUB_PATH -Value $chocoBin
+          $env:PATH = "$chocoBin;$env:PATH"
+          ffmpeg -version
+          ffprobe -version
+      - name: Install FFmpeg / FFprobe on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            brew install ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        with:
+          toolchain: stable
+          target: ${{ matrix.target }}
+      - name: Verify source on native runner
+        shell: bash
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --locked --all-targets --all-features -- -D warnings
+          cargo test --locked --all-targets
+      - name: Build release target
+        run: cargo build --locked --release --target "${{ matrix.target }}"
+      - name: Native real-FFprobe smoke test
+        if: matrix.target != 'aarch64-apple-darwin'
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            python scripts/ci_smoke.py "target/${{ matrix.target }}/release/outspec.exe"
+          else
+            python3 scripts/ci_smoke.py "target/${{ matrix.target }}/release/outspec"
+          fi
+      - name: Package executable and docs
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            python scripts/package_release.py --target "${{ matrix.target }}" --version "$GITHUB_REF_NAME" --output-dir dist
+            python scripts/verify_release_package.py --archive "dist/outspec-$GITHUB_REF_NAME-${{ matrix.target }}.zip" --target "${{ matrix.target }}"
+          else
+            python3 scripts/package_release.py --target "${{ matrix.target }}" --version "$GITHUB_REF_NAME" --output-dir dist
+            python3 scripts/verify_release_package.py --archive "dist/outspec-$GITHUB_REF_NAME-${{ matrix.target }}.tar.gz" --target "${{ matrix.target }}"
+          fi
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: dist/outspec-*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: outspec-release-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+  draft-release:
+    name: Assemble draft GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: outspec-release-*
+          path: dist
+          merge-multiple: true
+      - name: Create combined SHA-256 manifest
+        run: |
+          cd dist
+          sha256sum *.zip *.tar.gz > SHA256SUMS.txt
+      - name: Create draft release for owner review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "A GitHub Release already exists for $GITHUB_REF_NAME; refusing to replace it."
+            exit 1
+          fi
+          args=(--draft --verify-tag --title "OutSpec ${GITHUB_REF_NAME}" --notes-file docs/RELEASE_NOTES.md)
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* "${args[@]}"

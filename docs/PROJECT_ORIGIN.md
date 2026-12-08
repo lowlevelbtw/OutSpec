@@ -2,43 +2,39 @@
 
 ## Purpose and Problem Statement
 
-OutSpec was conceived to solve a recurring workflow problem for creators, editors, and media pipeline developers: media delivery specifications (containers, codecs, dimensions, frame rates, audio sample rates, channel counts, durations, and size limits) are commonly scattered across briefs, spreadsheets, export presets, and ad-hoc review messages. Checking exports manually is error-prone and produces vague rejection feedback.
+OutSpec addresses a recurring workflow problem for creators, editors, and media pipeline developers: delivery requirements (containers, codecs, dimensions, frame rates, audio sample rates, channel counts, durations, and size limits) are often scattered across briefs, spreadsheets, export presets, and review messages. Checking exports manually is error-prone and produces inconsistent rejection feedback.
 
-OutSpec turns those requirements into version-controlled TOML delivery contracts and returns deterministic, actionable reports and automation-ready exit codes.
+OutSpec turns those requirements into version-controlled TOML delivery contracts and returns deterministic reports with automation-ready exit codes.
 
 ## Human-Led Direction and Governance
 
-- **Creator and Maintainer:** `[OWNER CONFIRMATION REQUIRED: Display Name / GitHub Handle]`
-- **Human-owned decisions:** Product vision, v0.1 scope boundaries, metadata-only honesty guarantees, technology selection (Rust, external FFprobe, strict TOML profiles), Apache-2.0 licensing, independent review workflow, and final release authority.
-- **Working name notice:** **OutSpec** is a working name pending trademark, crates.io, and repository namespace clearance prior to public launch.
+- **Creator and maintainer:** `@lowlevelbtw` (GitHub repository owner; no legal name is stated here).
+- **Human-owned decisions:** Product vision, v0.1 scope boundaries, metadata-only honesty guarantees, Rust/FFprobe/TOML technology choices, Apache-2.0 project licensing, and final release authority.
+- **Working name notice:** **OutSpec** remains provisional pending trademark and namespace checks before a stable public launch.
 
 ## Architecture and Scope History
 
-The original project specification is preserved byte-for-byte under [`docs/specification/original-handoff/`](specification/original-handoff/). Key foundational decisions established before implementation:
+The original handoff specification is preserved in the [repository's original-handoff directory](https://github.com/lowlevelbtw/OutSpec/tree/main/docs/specification/original-handoff). Its foundational decisions were:
 
-1. Single Rust package (Edition 2024, initial MSRV target `1.85.0`, no workspace).
-2. Read-only local operation using external `ffprobe` via discrete process arguments (no shell invocation, no media mutation, no network calls).
-3. Strict, versioned TOML delivery profiles (`schema_version = 1`, unknown keys rejected).
-4. Exact rational arithmetic for `avg_frame_rate` validation.
-5. One shared report model rendered to Terminal, JSON (`schema_version = 1`), and Markdown with format-independent exit codes (`0`–`4`).
-6. Initial development and verification target: Windows, with Linux and macOS support claimed only after verified builds and tests.
+1. One Rust package (Edition 2024, initial MSRV 1.85.0; no workspace).
+2. Local, read-only operation using external `ffprobe` through discrete process arguments; no shell interpolation, media mutation, upload, or network dependency.
+3. Strict, versioned TOML delivery profiles (`schema_version = 1`) with unknown-key rejection.
+4. Exact rational arithmetic for average frame-rate comparisons.
+5. One report model rendered as terminal text, JSON schema v1, and Markdown, with format-independent exit codes (`0`–`4`).
+6. Windows/Linux/macOS support must be claimed only where the relevant build and test evidence exists.
 
-## Implementation and Review Workflow
+## Implementation and Review
 
-- **Primary implementation:** Gemini drafted the v0.1.0 release-candidate source code, tests, documentation, and CI configuration in an isolated Linux workspace (without a Rust toolchain or GitHub access) under the owner's full v0.1 authorization.
-- **Local verification:** The owner runs Cargo formatting, Clippy, unit/integration tests, release builds, and Windows FFprobe smoke tests on the target Windows machine.
-- **Independent review and GitHub operations:** GPT-6 independently audits the delivered files and verification evidence before any GitHub commit, tag, or release is authorized.
+- **Initial implementation:** Gemini drafted the Rust source, tests, documentation, and CI workflow from the owner's specification.
+- **Technical review and repository operations:** GPT-6 inspected the source and GitHub state, identified verification gaps, and performed repository changes under the owner's authorization.
+- **Verification standard:** A CI run is evidence only for the exact commit and checks it executed. Synthetic-media tests do not substitute for testing customer media or every target operating system.
 
-## Release Provenance Plan
+## Current Publication State
 
-No public release has been tagged or published yet. When the project is transferred to its canonical GitHub repository and release infrastructure is ready:
-
-- Official release tags are planned to be personally SSH-signed by the maintainer (`git tag -s`).
-- External-integration commits will never be misrepresented as personally signed by the maintainer.
-- Release artifacts are planned to include GitHub Actions build provenance attestations (`actions/attest-build-provenance`).
+The v0.1.0 source candidate is committed to the public `main` branch. It is not yet a published GitHub Release. The release workflow builds platform archives, produces SHA-256 checksums and artifact attestations, and creates a draft release for owner review. A draft is not a public release.
 
 ## Release History
 
 | Version | Status | Notes |
 |---|---|---|
-| `0.1.0-rc1` | Unreleased (pending Windows build/test verification & independent review) | Initial v0.1 implementation package assembled from specification. |
+| `0.1.0-rc1` | Source candidate on `main`; no GitHub Release tag or binary assets | Initial v0.1 implementation package assembled from the original handoff specification. |

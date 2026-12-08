@@ -9,10 +9,10 @@ OutSpec aims to stay small, predictable, and dependable. Contributions that keep
 3. **Add tests:** Every new behavior or confirmed bug fix should include deterministic unit or integration tests that do not require network downloads or copyrighted media.
 4. **Run local checks before opening a PR:**
    ```text
-   cargo fmt -- --check
-   cargo clippy --all-targets --all-features -- -D warnings
-   cargo test --all-targets
-   cargo build --release
+   cargo fmt --all -- --check
+   cargo clippy --locked --all-targets --all-features -- -D warnings
+   cargo test --locked --all-targets
+   cargo build --locked --release
    ```
 5. **Be honest in PR descriptions:** Report exact commands run, OS/Rust/FFprobe versions, and anything you could not test. Never claim a check passed unless you ran it.
 
@@ -23,3 +23,4 @@ OutSpec aims to stay small, predictable, and dependable. Contributions that keep
 - Do not panic on invalid user input or malformed FFprobe JSON.
 - Do not repurpose existing stable finding codes or exit codes.
 - Explain the purpose, MSRV compatibility, and license of any new direct dependency.
+- Preserve the committed `Cargo.lock`; use `--locked` for reproducibility.

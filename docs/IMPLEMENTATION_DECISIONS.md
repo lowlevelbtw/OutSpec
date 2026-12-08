@@ -56,3 +56,16 @@ This document records the concrete engineering decisions made for OutSpec v0.1.0
 
 - `05_DIAGNOSTICS_AND_EXIT_CODES.md` illustrative JSON showed `summary.checks_evaluated` and `summary.checks_failed`, while the Master Execution Prompt Section 3.6 also required `checks_passed`. **Resolution:** Included all three fields (`checks_evaluated`, `checks_passed`, `checks_failed`) in `ReportSummary`.
 - `03_PROFILE_FORMAT.md` left `[video]`/`[audio]` with `required = false` and zero constraints slightly ambiguous. **Resolution:** Rejected as an ineffective table, consistent with `[file]` requiring at least one constraint and the profile requiring at least one effective rule.
+
+
+## 11. Explicit FFprobe Input Selection
+
+- **Decision:** Pass `-i` immediately before the user-supplied input path in the FFprobe argument vector.
+- **Rationale:** `-i input_url` is an explicitly documented FFprobe input form. Using it makes the input role unambiguous while preserving discrete argument passing and paths containing spaces or Unicode. FFprobe also supports a positional `input_url`; this explicit form is a clarity and testability choice, not a claim that existing dash-prefixed files were proven broken.
+- **Verification:** The argument order has a regression test, and the CI real-media smoke test exercises FFprobe against a generated file whose name includes spaces and Unicode. Official FFprobe documentation lists `-i input_url` as an input option: https://ffmpeg.org/ffprobe.html.
+
+## 12. Reproducible CI and Release Packaging
+
+- **Decision:** CI uses `Cargo.lock` with `--locked` for Clippy, tests, and builds. GitHub Actions are pinned to immutable commit SHAs. A synthetic-media FFprobe end-to-end smoke test runs on Ubuntu.
+- **Decision:** The `v*` tag workflow builds Windows x86-64, Linux x86-64, macOS Intel, and macOS Apple-silicon binaries; packages each with the repository license and README-linked docs; creates SHA-256 sidecars; and attests the archives using GitHub artifact attestations.
+- **Trade-off:** The release workflow creates a draft only. The owner must inspect and publish it. The Ubuntu synthetic FFprobe smoke job does not establish real-media behavior on Windows or macOS.
