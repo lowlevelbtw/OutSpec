@@ -313,7 +313,7 @@ fn probe_process_terminates_and_reaps_timed_out_child() {
         dir.path(),
         "hang_probe",
         "exec sleep 5",
-        "ping -n 6 127.0.0.1 >nul 2>nul",
+        "for /L %%i in (1,1,2147483647) do @set x=%%i",
     );
 
     let start = Instant::now();
