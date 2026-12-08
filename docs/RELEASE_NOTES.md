@@ -9,8 +9,9 @@ OutSpec is a local, read-only Rust CLI that validates one audio/video file again
 - Audio stream presence, codec, sample-rate, and channel-count checks.
 - Terminal, JSON schema v1, and Markdown reports.
 - Stable process exit codes (`0` through `4`).
-- Windows and Linux build/test matrix, macOS Intel native build/test, and Apple-silicon target cross-build with Rust 1.85 MSRV coverage.
-- Synthetic real-FFprobe end-to-end smoke test on Ubuntu.
+- Windows, Linux, and macOS Intel build/test matrix with Rust 1.85 MSRV coverage.
+- Native synthetic real-FFprobe end-to-end smoke tests on Windows, Linux, and macOS Intel.
+- Apple-silicon target cross-build and archive verification from macOS Intel.
 - SHA-256 archive sidecars and GitHub artifact build-provenance attestations in the release workflow.
 
 ## Important boundaries
@@ -21,4 +22,4 @@ The example profile is fictional and illustrative. It is not an official require
 
 ## Candidate status
 
-This is a release candidate. The tag-triggered workflow creates a draft release for owner review; it does not automatically publish it. Review the platform binaries, checksums, and attestations, run real-media smoke tests on the intended operating systems, including native Apple-silicon execution, review the name and attribution, and publish the draft only after all release gates are satisfied.
+This is a release candidate. The tag-triggered workflow creates a draft release for owner review; it does not automatically publish it. Review the platform binaries, checksums, and attestations; test real customer media on intended operating systems; perform a native Apple-silicon execution check before claiming ARM runtime support; review the name and attribution; and publish the draft only after all release gates are satisfied.

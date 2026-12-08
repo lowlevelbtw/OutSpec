@@ -13,8 +13,8 @@ All notable changes to OutSpec are documented in this file.
 - Deterministic file, video, and audio validation with all 14 stable finding codes and actionable remediation hints.
 - Shared validation report model rendered as terminal text, JSON schema v1, and Markdown.
 - Stable process exit codes (`0` through `4`) and output-file safeguards that refuse overwrite and input/profile collisions.
-- Windows/Linux build-and-test CI, macOS Intel native build/tests, Apple-silicon target cross-compilation, a real-FFprobe synthetic-media smoke test, and a tag-triggered draft binary-release workflow with SHA-256 sidecars and artifact build-provenance attestations.
+- Windows/Linux/macOS Intel build-and-test CI, Rust 1.85 MSRV coverage, native synthetic-media FFprobe smoke tests on Windows/Linux/macOS Intel, Apple-silicon target cross-compilation, package verification, and a tag-triggered draft binary-release workflow with SHA-256 sidecars and artifact build-provenance attestations.
 
 ### Verification boundaries
 
-The automated FFprobe smoke test generates a synthetic local video/audio file on Ubuntu. It does not replace real-media smoke testing on each target OS. macOS Intel must pass the current native CI matrix before Intel support is claimed; Apple-silicon runtime execution remains a separate verification gate because that target is cross-compiled on Intel. OutSpec remains a metadata-based validator and does not decode every frame or assess perceptual quality, loudness, synchronization, subtitles, or platform certification.
+Automated smoke tests generate synthetic local video/audio files and run the real OutSpec CLI with FFprobe on Windows, Linux, and macOS Intel. They do not replace testing customer media. Apple-silicon target binaries are cross-compiled on macOS Intel; native Apple-silicon runtime execution remains a separate release gate. OutSpec remains a metadata-based validator and does not decode every frame or assess perceptual quality, loudness, synchronization, subtitles, or platform certification.
