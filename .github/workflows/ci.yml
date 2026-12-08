@@ -34,6 +34,9 @@ jobs:
           - os: macos-15-intel
             toolchain: stable
             target: x86_64-apple-darwin
+          - os: macos-15
+            toolchain: stable
+            target: aarch64-apple-darwin
           - os: ubuntu-latest
             toolchain: "1.85.0"
             target: x86_64-unknown-linux-gnu
@@ -46,6 +49,16 @@ jobs:
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked --all-targets
       - run: cargo build --locked --release
+      - name: Verify native macOS binary architecture
+        if: startsWith(matrix.os, 'macos-')
+        shell: bash
+        run: |
+          case "$RUNNER_ARCH" in
+            X64) expected="x86_64" ;;
+            ARM64) expected="arm64" ;;
+            *) echo "Unsupported macOS runner architecture: $RUNNER_ARCH" >&2; exit 1 ;;
+          esac
+          file target/release/outspec | grep -q "$expected"
       - name: Package and verify native release archive
         if: matrix.toolchain == 'stable'
         shell: bash
@@ -58,15 +71,6 @@ jobs:
             python3 scripts/package_release.py --target "$target" --version v0.1.0-ci --binary target/release/outspec --output-dir dist
             python3 scripts/verify_release_package.py --archive "dist/outspec-v0.1.0-ci-$target.tar.gz" --target "$target"
           fi
-      - name: Cross-build and verify Apple Silicon release archive
-        if: matrix.os == 'macos-15-intel'
-        shell: bash
-        run: |
-          rustup target add aarch64-apple-darwin
-          cargo build --locked --release --target aarch64-apple-darwin
-          file target/aarch64-apple-darwin/release/outspec | grep -q 'arm64'
-          python3 scripts/package_release.py --target aarch64-apple-darwin --version v0.1.0-ci --binary target/aarch64-apple-darwin/release/outspec --output-dir dist
-          python3 scripts/verify_release_package.py --archive dist/outspec-v0.1.0-ci-aarch64-apple-darwin.tar.gz --target aarch64-apple-darwin
       - name: Upload native Windows binary for smoke test
         if: matrix.toolchain == 'stable' && runner.os == 'Windows'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -101,6 +105,10 @@ jobs:
             binary: target/release/outspec.exe
           - os: macos-15-intel
             artifact_os: macos-15-intel
+            python: python3
+            binary: target/release/outspec
+          - os: macos-15
+            artifact_os: macos-15
             python: python3
             binary: target/release/outspec
     steps:

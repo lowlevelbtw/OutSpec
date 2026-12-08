@@ -13,8 +13,8 @@ All notable changes to OutSpec are documented in this file.
 - Deterministic file, video, and audio validation with all 14 stable finding codes and actionable remediation hints.
 - Shared validation report model rendered as terminal text, JSON schema v1, and Markdown.
 - Stable process exit codes (`0` through `4`) and output-file safeguards that refuse overwrite and input/profile collisions.
-- Windows/Linux/macOS Intel build-and-test CI, Rust 1.85 MSRV coverage, native synthetic-media FFprobe smoke tests on Windows/Linux/macOS Intel, Apple-silicon target cross-compilation, package verification, and a tag-triggered draft binary-release workflow with SHA-256 sidecars and artifact build-provenance attestations.
+- Windows/Linux/macOS Intel/macOS Apple Silicon native build-and-test CI, Rust 1.85 MSRV coverage, synthetic-media FFprobe smoke tests on all four native targets, package verification, and a tag-triggered draft binary-release workflow with SHA-256 sidecars and artifact build-provenance attestations.
 
 ### Verification boundaries
 
-Automated smoke tests generate synthetic local video/audio files and run the real OutSpec CLI with FFprobe on Windows, Linux, and macOS Intel. They do not replace testing customer media. Apple-silicon target binaries are cross-compiled on macOS Intel; native Apple-silicon runtime execution remains a separate release gate. OutSpec remains a metadata-based validator and does not decode every frame or assess perceptual quality, loudness, synchronization, subtitles, or platform certification.
+Automated smoke tests generate synthetic local video/audio files and run the real OutSpec CLI with FFprobe on Windows, Linux, macOS Intel, and macOS Apple Silicon. They do not replace testing customer media. The macOS Apple Silicon job builds, packages, and executes the native ARM64 binary on an M1 runner; representative customer media remains a separate release check. OutSpec remains a metadata-based validator and does not decode every frame or assess perceptual quality, loudness, synchronization, subtitles, or platform certification.
