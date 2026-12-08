@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   fmt:
-    name: Format check
+    name: Format and lock dependencies
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -19,19 +19,20 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-      - name: Apply rustfmt and commit formatting-only changes
+      - name: Generate Cargo.lock and ensure Rust formatting
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
+          cargo generate-lockfile
           cargo fmt --all
-          if git diff --quiet -- src tests; then
-            echo "Rust sources are already formatted."
+          if git diff --quiet -- Cargo.lock src tests; then
+            echo "Cargo.lock is present and Rust sources are formatted."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src tests
-          git commit -m "style: apply rustfmt"
+          git add Cargo.lock src tests
+          git commit -m "chore: lock dependencies and format Rust sources"
           git push origin "HEAD:${HEAD_REF}"
 
   check:
