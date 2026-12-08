@@ -109,6 +109,9 @@ jobs:
         with:
           name: outspec-smoke-${{ matrix.artifact_os }}
           path: target/release
+      - name: Restore Unix executable permission
+        if: runner.os != 'Windows'
+        run: chmod +x "${{ matrix.binary }}"
       - name: Install FFmpeg / FFprobe on Ubuntu
         if: runner.os == 'Linux'
         run: |
