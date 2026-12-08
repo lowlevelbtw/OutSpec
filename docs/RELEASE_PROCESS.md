@@ -11,6 +11,8 @@ OutSpec releases are built from reviewed Git tags. A tag is a public version bou
 5. Resolve all release-blocking findings and verify that README claims match the actual feature set.
 6. Create a signed annotated tag from the reviewed `main` commit. The current workflow creates provenance attestations for build archives but does not yet enforce a maintainer tag-signing key; configure a trusted public signing key before claiming verified tag signatures.
 
+7. Decide whether to provide OS-level code signing before a stable release. The v0.1 workflow does not apply Windows Authenticode signing or Apple Developer ID signing/notarization. GitHub artifact provenance attestations and SHA-256 checksums are not substitutes for those signatures. Do not claim signed or notarized binaries unless signing credentials and verification are actually configured and tested.
+
 ## Build and draft publication
 
 Push a tag matching `v*` (for example, `v0.1.0-rc2`). The `Release` workflow:

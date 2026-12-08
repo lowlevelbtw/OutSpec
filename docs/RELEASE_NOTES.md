@@ -13,6 +13,7 @@ OutSpec is a local, read-only Rust CLI that validates one audio/video file again
 - Native synthetic real-FFprobe end-to-end smoke tests on Windows, Linux, and macOS Intel.
 - Apple-silicon target cross-build and archive verification from macOS Intel.
 - SHA-256 archive sidecars and GitHub artifact build-provenance attestations in the release workflow.
+- Binaries are not Authenticode-signed or Apple-notarized in v0.1; provenance attestations and checksums do not replace OS-level code signing.
 
 ## Important boundaries
 

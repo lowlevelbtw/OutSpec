@@ -44,7 +44,17 @@ ffprobe -version
 
 On Linux/macOS, ensure `outspec` is executable (`chmod +x outspec` if needed). Add its directory to `PATH` if you want to invoke it from any working directory.
 
-Install FFprobe separately using a trusted FFmpeg distribution for your operating system. See the [FFmpeg download page](https://ffmpeg.org/download.html). OutSpec does not download, install, bundle, or update FFprobe for you.
+Install FFprobe separately using a trusted FFmpeg distribution for your operating system. See the [FFmpeg download page](https://ffmpeg.org/download.html). Common package-manager commands are:
+
+- Ubuntu/Debian: `sudo apt-get install ffmpeg`
+- macOS with Homebrew: `brew install ffmpeg`
+- Windows with Chocolatey: `choco install ffmpeg`
+
+After installation, open a new terminal and verify `ffprobe -version`. OutSpec does not download, install, bundle, or update FFprobe for you.
+
+## Code signing and operating-system trust
+
+The v0.1 release workflow does **not** apply Windows Authenticode signing or an Apple Developer ID signature, and it does not notarize macOS binaries. GitHub artifact provenance attestations and SHA-256 checksums help verify origin and integrity, but they are not operating-system code signatures and do not prevent SmartScreen or Gatekeeper warnings. Do not treat an attestation as a code-signing certificate.
 
 ## Build from source
 
