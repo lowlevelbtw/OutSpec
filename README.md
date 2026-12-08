@@ -2,40 +2,48 @@
 
 **Media delivery, checked.**
 
-OutSpec is a local, read-only Rust CLI that validates an audio/video file against a reusable TOML delivery profile using FFprobe and pinpoints every mismatch with actionable remediation hints.
+OutSpec is a local, read-only Rust CLI that validates one audio/video file against a reusable TOML delivery profile using FFprobe. It reports every detected mismatch with a stable finding code and a suggested remediation.
 
-> **Status:** v0.1.0 release candidate. On `main`, GitHub Actions passes formatting, Clippy, tests, and release builds on Windows stable, Ubuntu stable, and Ubuntu Rust 1.85.0; macOS stable is still queued. A real-media smoke test against an installed FFprobe and a formal release tag/binary assets remain outstanding. Treat **OutSpec** as a working name until trademark/namespace checks are completed before a stable release.
+> **Status:** v0.1.0 release candidate. Source is available on `main`. Binary archives are built by the tag-triggered release workflow and assembled as a draft GitHub Release for owner review; they are not automatically published. **OutSpec** remains a working name pending trademark and namespace checks.
 
 ## Why OutSpec
 
-Instead of manually checking container, codec, resolution, frame rate, duration, file size, and audio settings across briefs and spreadsheets, keep your delivery rules in Git as a versioned TOML profile and run deterministic checks locally or in CI.
+Media delivery requirements often live in briefs, spreadsheets, export presets, and review messages. OutSpec makes those requirements version-controlled TOML files that can be run locally or in CI. This is intended for teams that need repeatable metadata checks and machine-readable pass/fail results—not a replacement for full media quality control.
 
 ## Prerequisites
 
-- **Rust toolchain** (`rustc >= 1.85.0`, Edition 2024) to build from source.
-- **FFprobe** (from FFmpeg) installed and available on `PATH`.
+- Rust 1.85.0 or newer to build from source (Rust 2024 edition).
+- **FFprobe** installed and available on `PATH`. OutSpec does not bundle, install, or update FFprobe.
+
+See [Installation](docs/INSTALLATION.md) for binary archives, checksum verification, and source builds. When a release is published, platform archives appear on the [GitHub Releases page](https://github.com/lowlevelbtw/OutSpec/releases).
 
 ## Quick start
 
 Build from source:
 
-```text
-cargo build --release
+```sh
+cargo build --locked --release
 ```
 
-Validate a local media file against a profile:
+Validate a local media file against the example profile (Linux/macOS):
 
-```text
-outspec check final-export.mp4 --profile profiles/example-1080p.toml
+```sh
+./target/release/outspec check final-export.mp4 --profile profiles/example-1080p.toml
 ```
 
-Choose report format (`terminal`, `json`, or `markdown`) and optional output path:
+On Windows PowerShell:
 
-```text
-outspec check final-export.mp4 --profile profiles/example-1080p.toml --format json --output report.json
+```powershell
+.\target\release\outspec.exe check final-export.mp4 --profile profiles/example-1080p.toml
 ```
 
-`--output` refuses to overwrite existing files and refuses to write to the input media or profile path.
+Choose report format (`terminal`, `json`, or `markdown`) and an optional output path:
+
+```sh
+./target/release/outspec check final-export.mp4 --profile profiles/example-1080p.toml --format json --output report.json
+```
+
+`--output` refuses to overwrite an existing file and refuses to write to the input media or profile path.
 
 ## Example failure output
 
@@ -55,12 +63,14 @@ FAIL VIDEO_WIDTH_NOT_ALLOWED
 
 ## Documentation
 
-- [Profile Reference](docs/PROFILE_REFERENCE.md) — TOML schema, normalization, and rational frame-rate rules
-- [Report Schema](docs/REPORT_SCHEMA.md) — JSON schema v1 contract and stable finding codes
-- [Exit Codes](docs/EXIT_CODES.md) — Automation exit codes (`0`–`4`)
-- [Limitations](docs/LIMITATIONS.md) — Metadata-only boundaries and what OutSpec does not claim
-- [Implementation Decisions](docs/IMPLEMENTATION_DECISIONS.md) — Architectural choices, dependencies, and open verification items
-- [Project Origin](docs/PROJECT_ORIGIN.md) & [Authors](AUTHORS.md) — Provenance and attribution
+- [Installation](docs/INSTALLATION.md) — binaries, checksums, FFprobe prerequisite, and source builds
+- [Profile Reference](docs/PROFILE_REFERENCE.md) — TOML schema and matching rules
+- [Report Schema](docs/REPORT_SCHEMA.md) — JSON schema v1 and stable finding codes
+- [Exit Codes](docs/EXIT_CODES.md) — automation exit codes (`0`–`4`)
+- [Limitations](docs/LIMITATIONS.md) — what metadata validation does and does not prove
+- [Implementation Decisions](docs/IMPLEMENTATION_DECISIONS.md) — architectural choices and verification notes
+- [Project Origin](docs/PROJECT_ORIGIN.md) and [Authors](AUTHORS.md) — provenance and attribution
+- [Release Process](docs/RELEASE_PROCESS.md) and [Release Notes](docs/RELEASE_NOTES.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## License

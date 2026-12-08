@@ -1,0 +1,34 @@
+# Release Process
+
+OutSpec releases are built from reviewed Git tags. A tag is a public version boundary and must not be created merely because source code has merged.
+
+## Before creating a tag
+
+1. Confirm the version and project name are approved for public use. `OutSpec` remains a working name until the owner completes trademark and namespace checks.
+2. Confirm CI is green on the exact `main` commit: formatting, Windows/Linux/macOS builds and tests, the Rust 1.85 MSRV job, and the real-FFprobe synthetic-media smoke test.
+3. Run a real-media smoke test on each target operating system with FFprobe installed. Record OS, CPU architecture, Rust version, FFprobe version, commands, and observed results.
+4. Review `CHANGELOG.md`, `AUTHORS.md`, the Apache-2.0 license, release notes, and generated installation instructions.
+5. Resolve all release-blocking findings and verify that README claims match the actual feature set.
+6. Create a signed annotated tag from the reviewed `main` commit. The current workflow creates provenance attestations for build archives but does not yet enforce a maintainer tag-signing key; configure a trusted public signing key before claiming verified tag signatures.
+
+## Build and draft publication
+
+Push a tag matching `v*` (for example, `v0.1.0-rc2`). The `Release` workflow:
+
+- runs formatting, Clippy, and tests on native Windows, Linux, and macOS runners;
+- builds Linux x86-64, Windows x86-64, macOS Intel, and macOS Apple-silicon binaries;
+- packages each executable with the repository Apache-2.0 license, README, example profile, authorship/contribution information, and every file linked from the README;
+- creates a SHA-256 sidecar for every archive;
+- creates a signed GitHub artifact build-provenance attestation for every archive and sidecar;
+- creates a combined `SHA256SUMS.txt` manifest;
+- creates a **draft** GitHub Release with all archives and checksum files attached.
+
+A draft is not a public release. The owner must inspect the archives, verify SHA-256 values and provenance attestations, test each binary on its target OS with FFprobe installed, review release notes, and explicitly publish the draft.
+
+## Repository protection
+
+Before accepting routine contributions, protect `main`: require the formatting, Windows stable, Ubuntu stable, Ubuntu 1.85, macOS stable, and real-FFprobe smoke checks; disable force pushes and branch deletion. The repository was unprotected when this process was written.
+
+## Rollback
+
+If a draft artifact is wrong, do not publish it. Fix the source or workflow, rerun CI, and create a new candidate tag. Do not silently replace an already-published immutable release asset; publish a corrected version with a new tag and explain the correction in the changelog.

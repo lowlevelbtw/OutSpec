@@ -17,5 +17,5 @@ OutSpec v0.1 is a **local, metadata-based media delivery validator**. Knowing wh
 - **External FFprobe dependency:** `ffprobe` must be installed and available on `PATH`.
 - **Container `format_name` semantics:** FFprobe reports comma-separated demuxer names (e.g., `mov,mp4,m4a,3gp,3g2,mj2`), which do not uniquely identify every branded container variant.
 - **Unavailable metadata:** Some containers or encoders omit fields such as `duration` or report `avg_frame_rate = "0/0"`. When a profile constrains an unavailable field, OutSpec reports `METADATA_UNAVAILABLE` rather than guessing or skipping the check.
-- **Platform verification status:** Cross-platform support (Windows, Linux, macOS) is intended by design, but should only be claimed for platforms where `cargo test`, `cargo clippy`, `cargo build --release`, and real FFprobe smoke tests have actually been executed.
+- **Platform verification status:** Cross-platform source/build tests and real FFprobe smoke tests are distinct. Claim a platform only after its build and tests pass; the automated synthetic FFprobe smoke job currently runs on Ubuntu. Real-media smoke testing on Windows and macOS remains a separate release check.
 - **Provisional project name:** **OutSpec** is a working name pending trademark and package-registry collision checks before public launch.
