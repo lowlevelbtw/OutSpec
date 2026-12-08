@@ -15,10 +15,8 @@ struct TempDir {
 impl TempDir {
     fn new(label: &str) -> Self {
         let id = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!(
-            "outspec-test-{label}-{}-{id}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("outspec-test-{label}-{}-{id}", std::process::id()));
         fs::create_dir_all(&dir).expect("create temp test dir");
         Self { path: dir }
     }
@@ -38,7 +36,10 @@ impl Drop for TempDir {
 fn help_and_version_return_exit_code_zero() {
     let mut out = Vec::new();
     let mut err = Vec::new();
-    assert_eq!(run(["outspec", "--help"], &mut out, &mut err), ExitCode::Pass);
+    assert_eq!(
+        run(["outspec", "--help"], &mut out, &mut err),
+        ExitCode::Pass
+    );
     assert!(String::from_utf8_lossy(&out).contains("check"));
     assert!(err.is_empty());
 
@@ -149,10 +150,7 @@ fn missing_ffprobe_executable_returns_exit_code_three_with_guidance() {
     // Verify input media was not modified.
     let after_meta = fs::metadata(&input).expect("meta after");
     assert_eq!(before_meta.len(), after_meta.len());
-    assert_eq!(
-        before_meta.modified().ok(),
-        after_meta.modified().ok()
-    );
+    assert_eq!(before_meta.modified().ok(), after_meta.modified().ok());
 }
 
 #[test]

@@ -192,8 +192,8 @@ fn validate_video_rules(
                 actual: json!(false),
                 message: "Profile requires at least one video stream, but none was found."
                     .to_string(),
-                remediation:
-                    "Export the file with a video stream enabled, then validate again.".to_string(),
+                remediation: "Export the file with a video stream enabled, then validate again."
+                    .to_string(),
             });
         }
     }
@@ -350,8 +350,8 @@ fn validate_audio_rules(
                 actual: json!(false),
                 message: "Profile requires at least one audio stream, but none was found."
                     .to_string(),
-                remediation:
-                    "Export the file with an audio stream enabled, then validate again.".to_string(),
+                remediation: "Export the file with an audio stream enabled, then validate again."
+                    .to_string(),
             });
         }
     }

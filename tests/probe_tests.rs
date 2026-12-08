@@ -221,7 +221,10 @@ fn rejects_missing_null_non_array_and_malformed_streams_entries() {
 
     for raw in invalid_cases {
         assert!(
-            matches!(parse_ffprobe_json(raw, 100), Err(ProbeError::InvalidJson { .. })),
+            matches!(
+                parse_ffprobe_json(raw, 100),
+                Err(ProbeError::InvalidJson { .. })
+            ),
             "expected InvalidJson for structurally invalid streams payload: {raw}"
         );
     }

@@ -135,11 +135,7 @@ impl fmt::Display for ProbeError {
                 write!(f, "input media file not found: '{}'", path.display())
             }
             Self::InputNotFile { path } => {
-                write!(
-                    f,
-                    "input path is not a regular file: '{}'",
-                    path.display()
-                )
+                write!(f, "input path is not a regular file: '{}'", path.display())
             }
             Self::InputMetadata { path, source } => {
                 write!(
@@ -244,7 +240,11 @@ impl fmt::Display for ReportError {
             Self::WriteFailed {
                 path: Some(path),
                 source,
-            } => write!(f, "failed to write report to '{}': {source}", path.display()),
+            } => write!(
+                f,
+                "failed to write report to '{}': {source}",
+                path.display()
+            ),
             Self::WriteFailed { path: None, source } => {
                 write!(f, "failed to write report to stdout: {source}")
             }

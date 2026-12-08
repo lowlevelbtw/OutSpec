@@ -88,9 +88,9 @@ fn parse_positive_ascii_u64(part: &str, full: &str, label: &str) -> Result<u64, 
             "invalid rational '{full}': {label} must be a positive integer"
         ));
     }
-    let value = part
-        .parse::<u64>()
-        .map_err(|_| format!("invalid rational '{full}': {label} overflows 64-bit unsigned integer"))?;
+    let value = part.parse::<u64>().map_err(|_| {
+        format!("invalid rational '{full}': {label} overflows 64-bit unsigned integer")
+    })?;
     if value == 0 {
         return Err(format!(
             "invalid rational '{full}': {label} must be greater than zero"

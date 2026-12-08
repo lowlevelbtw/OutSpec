@@ -99,12 +99,10 @@ pub fn probe_file_with_config(
         }
     };
 
-    let (stdout_bytes, stdout_truncated) = stdout_handle
-        .join()
-        .unwrap_or_else(|_| (Vec::new(), false));
-    let (stderr_bytes, stderr_truncated) = stderr_handle
-        .join()
-        .unwrap_or_else(|_| (Vec::new(), false));
+    let (stdout_bytes, stdout_truncated) =
+        stdout_handle.join().unwrap_or_else(|_| (Vec::new(), false));
+    let (stderr_bytes, stderr_truncated) =
+        stderr_handle.join().unwrap_or_else(|_| (Vec::new(), false));
 
     if !status.success() {
         let mut excerpt = String::from_utf8_lossy(&stderr_bytes).trim().to_string();

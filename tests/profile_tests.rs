@@ -12,7 +12,10 @@ fn parses_checked_in_example_1080p_profile() {
     assert_eq!(profile.name, "Example 1080p Delivery");
 
     let file = profile.file.as_ref().expect("file rules present");
-    assert_eq!(file.format_tokens_any.as_deref(), Some(&["mp4".to_string()][..]));
+    assert_eq!(
+        file.format_tokens_any.as_deref(),
+        Some(&["mp4".to_string()][..])
+    );
     assert_eq!(file.min_duration_seconds, Some(1.0));
     assert_eq!(file.max_duration_seconds, Some(900.0));
     assert_eq!(file.max_size_bytes, Some(1_000_000_000));
@@ -24,10 +27,12 @@ fn parses_checked_in_example_1080p_profile() {
     assert_eq!(video.heights_any.as_deref(), Some(&[1080][..]));
     assert_eq!(
         video.frame_rates_any.as_deref(),
-        Some(&[
-            Rational::new(30000, 1001).unwrap(),
-            Rational::new(25, 1).unwrap()
-        ][..])
+        Some(
+            &[
+                Rational::new(30000, 1001).unwrap(),
+                Rational::new(25, 1).unwrap()
+            ][..]
+        )
     );
 
     let audio = profile.audio.as_ref().expect("audio rules present");
@@ -118,7 +123,10 @@ fn rejects_missing_empty_and_whitespace_name() {
         "schema_version = 1\nname = \"   \t  \"\n[file]\nmax_size_bytes = 10\n",
     ] {
         assert!(
-            matches!(Profile::from_toml_str(bad), Err(ProfileError::Validation { .. })),
+            matches!(
+                Profile::from_toml_str(bad),
+                Err(ProfileError::Validation { .. })
+            ),
             "expected validation failure for: {bad}"
         );
     }
@@ -134,7 +142,10 @@ fn rejects_unknown_keys_at_root_and_nested_tables() {
     ];
     for case in cases {
         assert!(
-            matches!(Profile::from_toml_str(case), Err(ProfileError::Parse { .. })),
+            matches!(
+                Profile::from_toml_str(case),
+                Err(ProfileError::Parse { .. })
+            ),
             "expected strict parse rejection for unknown key: {case}"
         );
     }
@@ -167,7 +178,10 @@ fn rejects_empty_arrays_blank_entries_and_embedded_commas() {
     ];
     for case in cases {
         assert!(
-            matches!(Profile::from_toml_str(case), Err(ProfileError::Validation { .. })),
+            matches!(
+                Profile::from_toml_str(case),
+                Err(ProfileError::Validation { .. })
+            ),
             "expected validation failure for: {case}"
         );
     }
@@ -190,7 +204,10 @@ fn rejects_zero_negative_and_non_finite_numeric_bounds() {
     ];
     for case in cases {
         assert!(
-            matches!(Profile::from_toml_str(case), Err(ProfileError::Validation { .. })),
+            matches!(
+                Profile::from_toml_str(case),
+                Err(ProfileError::Validation { .. })
+            ),
             "expected validation failure for: {case}"
         );
     }
@@ -239,7 +256,10 @@ fn rejects_profiles_with_no_effective_rules() {
     ];
     for case in cases {
         assert!(
-            matches!(Profile::from_toml_str(case), Err(ProfileError::Validation { .. })),
+            matches!(
+                Profile::from_toml_str(case),
+                Err(ProfileError::Validation { .. })
+            ),
             "expected empty/ineffective profile rejection for: {case}"
         );
     }

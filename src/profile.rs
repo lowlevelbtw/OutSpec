@@ -368,10 +368,11 @@ fn validate_frame_rates(field: &str, items: Vec<String>) -> Result<Vec<Rational>
 
     let mut out = Vec::with_capacity(items.len());
     for item in items {
-        let rational = Rational::parse_strict(&item).map_err(|message| ProfileError::Validation {
-            field: field.to_string(),
-            message,
-        })?;
+        let rational =
+            Rational::parse_strict(&item).map_err(|message| ProfileError::Validation {
+                field: field.to_string(),
+                message,
+            })?;
         out.push(rational);
     }
     Ok(out)

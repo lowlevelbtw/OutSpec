@@ -45,9 +45,7 @@ pub fn render_terminal(report: &ValidationReport) -> String {
     let _ = writeln!(
         out,
         "Checks:  {} evaluated, {} passed, {} failed",
-        report.summary.checks_evaluated,
-        report.summary.checks_passed,
-        report.summary.checks_failed
+        report.summary.checks_evaluated, report.summary.checks_passed, report.summary.checks_failed
     );
 
     if report.findings.is_empty() {
@@ -100,9 +98,7 @@ pub fn render_markdown(report: &ValidationReport) -> String {
     let _ = writeln!(
         out,
         "- **Summary:** {} evaluated, {} passed, {} failed",
-        report.summary.checks_evaluated,
-        report.summary.checks_passed,
-        report.summary.checks_failed
+        report.summary.checks_evaluated, report.summary.checks_passed, report.summary.checks_failed
     );
 
     if report.findings.is_empty() {

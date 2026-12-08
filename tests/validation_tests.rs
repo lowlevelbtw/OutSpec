@@ -145,7 +145,10 @@ fn reports_exact_finding_codes_for_every_rule_failure() {
     long_media.duration_seconds = Some(60.1);
     let long_report = validate("long.mp4", &profile, &long_media);
     assert_eq!(long_report.findings.len(), 1);
-    assert_eq!(long_report.findings[0].code, FindingCode::FileDurationTooLong);
+    assert_eq!(
+        long_report.findings[0].code,
+        FindingCode::FileDurationTooLong
+    );
 }
 
 #[test]
@@ -202,7 +205,10 @@ fn checks_every_stream_and_identifies_failing_second_audio_track() {
     let report = validate("dual-audio.mp4", &standard_profile(), &media);
     assert_eq!(report.result, ValidationResult::Fail);
     assert_eq!(report.findings.len(), 1);
-    assert_eq!(report.findings[0].code, FindingCode::AudioSampleRateNotAllowed);
+    assert_eq!(
+        report.findings[0].code,
+        FindingCode::AudioSampleRateNotAllowed
+    );
     assert_eq!(report.findings[0].target, "audio[2]");
     assert_eq!(report.findings[0].field, "audio[2].sample_rate");
 }
