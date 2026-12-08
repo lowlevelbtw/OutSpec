@@ -381,7 +381,6 @@ fn ffprobe_args_mark_a_dash_prefixed_path_as_the_input() {
     assert_eq!(args[args.len() - 1], OsString::from("-clip.mp4"));
 }
 
-
 #[test]
 fn temp_dirs_with_same_label_are_never_reused() {
     let first = TempDir::new("exclusive");
