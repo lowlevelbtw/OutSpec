@@ -15,15 +15,15 @@ OutSpec releases are built from reviewed Git tags. A tag is a public version bou
 
 Push a tag matching `v*` (for example, `v0.1.0-rc2`). The `Release` workflow:
 
-- runs formatting, Clippy, and tests on native Windows, Linux, and macOS runners;
-- builds Linux x86-64, Windows x86-64, macOS Intel, and macOS Apple-silicon binaries;
+- runs formatting, Clippy, and tests on native Windows, Linux, and macOS Intel runners;
+- builds Linux x86-64, Windows x86-64, and both macOS Intel and Apple-silicon targets from the macOS Intel runner (the Apple-silicon target is cross-compiled, not executed on that runner);
 - packages each executable with the repository Apache-2.0 license, README, example profile, authorship/contribution information, and every file linked from the README;
 - creates a SHA-256 sidecar for every archive;
 - creates a signed GitHub artifact build-provenance attestation for every archive and sidecar;
 - creates a combined `SHA256SUMS.txt` manifest;
 - creates a **draft** GitHub Release with all archives and checksum files attached.
 
-A draft is not a public release. The owner must inspect the archives, verify SHA-256 values and provenance attestations, test each binary on its target OS with FFprobe installed, review release notes, and explicitly publish the draft.
+A draft is not a public release. The owner must inspect the archives, verify SHA-256 values and provenance attestations, test each binary on its target OS with FFprobe installed, including a native Apple-silicon execution check before claiming native Apple-silicon runtime verification, review release notes, and explicitly publish the draft.
 
 ## Repository protection
 
