@@ -45,8 +45,10 @@ jobs:
         run: |
           if [[ "$RUNNER_OS" == "Windows" ]]; then
             python scripts/package_release.py --target "${{ matrix.target }}" --version "$GITHUB_REF_NAME" --output-dir dist
+            python scripts/verify_release_package.py --archive "dist/outspec-$GITHUB_REF_NAME-${{ matrix.target }}.zip" --target "${{ matrix.target }}"
           else
             python3 scripts/package_release.py --target "${{ matrix.target }}" --version "$GITHUB_REF_NAME" --output-dir dist
+            python3 scripts/verify_release_package.py --archive "dist/outspec-$GITHUB_REF_NAME-${{ matrix.target }}.tar.gz" --target "${{ matrix.target }}"
           fi
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
