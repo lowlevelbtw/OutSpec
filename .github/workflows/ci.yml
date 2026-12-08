@@ -6,7 +6,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   fmt:
@@ -14,20 +14,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-      - name: Format and export source for the release review
+      - name: Apply rustfmt and commit formatting-only changes
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           cargo fmt --all
-          tar -czf /tmp/outspec-rustfmt-sources.tar.gz src tests
-          cargo fmt --all -- --check
-      - uses: actions/upload-artifact@v7
-        with:
-          name: outspec-rustfmt-sources
-          path: /tmp/outspec-rustfmt-sources.tar.gz
-          if-no-files-found: error
-          retention-days: 3
+          if git diff --quiet -- src tests; then
+            echo "Rust sources are already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src tests
+          git commit -m "style: apply rustfmt"
+          git push origin "HEAD:${HEAD_REF}"
 
   check:
     name: Test & Clippy (${{ matrix.os }}, ${{ matrix.toolchain }})
