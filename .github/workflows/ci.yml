@@ -27,7 +27,7 @@ jobs:
             toolchain: stable
           - os: ubuntu-latest
             toolchain: stable
-          - os: macos-latest
+          - os: macos-15-intel
             toolchain: stable
           - os: ubuntu-latest
             toolchain: "1.85.0"
