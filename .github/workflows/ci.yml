@@ -16,6 +16,8 @@ jobs:
           toolchain: stable
           components: rustfmt
       - run: cargo fmt --all -- --check
+      - name: Test release package verifier
+        run: python3 scripts/test_release_package.py
   check:
     name: Test & Clippy (${{ matrix.os }}, ${{ matrix.toolchain }})
     runs-on: ${{ matrix.os }}
