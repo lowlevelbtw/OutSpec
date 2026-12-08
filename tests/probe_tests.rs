@@ -276,14 +276,14 @@ fn probe_process_handles_non_zero_exit_and_truncates_large_stderr() {
     let input = dir.path().join("media.mp4");
     fs::write(&input, b"dummy").expect("write dummy media");
 
-    let unix_script = "line='eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'\n\\
-                       i=0\n\\
-                       while [ $i -lt 60 ]; do\n\\
-                         printf '%s' \"$line\" >&2\n\\
-                         i=$((i + 1))\n\\
-                       done\n\\
+    let unix_script = "line='eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'\n\
+                       i=0\n\
+                       while [ $i -lt 60 ]; do\n\
+                         printf '%s' \"$line\" >&2\n\
+                         i=$((i + 1))\n\
+                       done\n\
                        exit 7";
-    let win_script = "for /L %%i in (1,1,60) do echo eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee 1>&2\r\n\\
+    let win_script = "for /L %%i in (1,1,60) do echo eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee 1>&2\r\n\
                       exit /b 7";
 
     let bin = write_test_executable(dir.path(), "fail_probe", unix_script, win_script);
@@ -337,17 +337,20 @@ fn probe_process_rejects_stdout_exceeding_max_stdout_bytes() {
     let bin = write_test_executable(
         dir.path(),
         "big_stdout",
-        "dd if=/dev/zero bs=65536 count=65 2>/dev/null | tr '\\0' 'a'",
+        "head -c 4260000 /dev/zero",
         "powershell -NoProfile -NonInteractive -Command \"[Console]::Out.Write('a' * 4260000)\"",
     );
 
     let err = probe_file_with_config(&bin, &input, Duration::from_secs(10))
         .expect_err("oversized stdout should fail");
 
-    assert!(matches!(
-        err,
-        ProbeError::OutputTooLarge {
-            limit_bytes
-        } if limit_bytes == MAX_STDOUT_BYTES
-    ));
+    assert!(
+        matches!(
+            err,
+            ProbeError::OutputTooLarge {
+                limit_bytes
+            } if limit_bytes == MAX_STDOUT_BYTES
+        ),
+        "expected OutputTooLarge, got {err:?}"
+    );
 }
