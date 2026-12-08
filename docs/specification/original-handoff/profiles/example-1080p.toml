@@ -1,0 +1,22 @@
+schema_version = 1
+name = "Example 1080p Delivery"
+description = "A simple MP4/H.264/AAC delivery contract for testing and demonstration."
+
+[file]
+format_tokens_any = ["mp4"]
+min_duration_seconds = 1.0
+max_duration_seconds = 900.0
+max_size_bytes = 1_000_000_000
+
+[video]
+required = true
+codecs_any = ["h264"]
+widths_any = [1920]
+heights_any = [1080]
+frame_rates_any = ["30000/1001", "25/1"]
+
+[audio]
+required = true
+codecs_any = ["aac"]
+sample_rates_hz_any = [48000]
+channels_any = [2]
