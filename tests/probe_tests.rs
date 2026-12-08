@@ -356,7 +356,6 @@ fn probe_process_rejects_stdout_exceeding_max_stdout_bytes() {
     );
 }
 
-
 #[test]
 fn ffprobe_args_mark_a_dash_prefixed_path_as_the_input() {
     let path = Path::new("-clip.mp4");
