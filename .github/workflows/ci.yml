@@ -17,15 +17,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-      - name: Format and export patch for the release review
+      - name: Format and export source for the release review
         run: |
           cargo fmt --all
-          git diff --binary -- src tests > /tmp/outspec-rustfmt.patch
-          echo RUSTFMT_PATCH_BASE64_BEGIN
-          base64 -w0 /tmp/outspec-rustfmt.patch
-          echo
-          echo RUSTFMT_PATCH_BASE64_END
+          tar -czf /tmp/outspec-rustfmt-sources.tar.gz src tests
           cargo fmt --all -- --check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: outspec-rustfmt-sources
+          path: /tmp/outspec-rustfmt-sources.tar.gz
+          if-no-files-found: error
+          retention-days: 3
 
   check:
     name: Test & Clippy (${{ matrix.os }}, ${{ matrix.toolchain }})
