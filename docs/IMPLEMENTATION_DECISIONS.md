@@ -57,6 +57,7 @@ This document records the concrete engineering decisions made for OutSpec v0.1.0
 - `05_DIAGNOSTICS_AND_EXIT_CODES.md` illustrative JSON showed `summary.checks_evaluated` and `summary.checks_failed`, while the Master Execution Prompt Section 3.6 also required `checks_passed`. **Resolution:** Included all three fields (`checks_evaluated`, `checks_passed`, `checks_failed`) in `ReportSummary`.
 - `03_PROFILE_FORMAT.md` left `[video]`/`[audio]` with `required = false` and zero constraints slightly ambiguous. **Resolution:** Rejected as an ineffective table, consistent with `[file]` requiring at least one constraint and the profile requiring at least one effective rule.
 
+
 ## 11. Explicit FFprobe Input Selection
 
 - **Decision:** Pass `-i` immediately before the user-supplied input path in the FFprobe argument vector.
