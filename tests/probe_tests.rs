@@ -346,7 +346,10 @@ fn probe_process_terminates_and_reaps_timed_out_child() {
         .expect_err("hanging process should time out");
     let elapsed = start.elapsed();
 
-    assert!(matches!(err, ProbeError::Timeout { .. }));
+    assert!(
+        matches!(&err, ProbeError::Timeout { .. }),
+        "expected Timeout, got {err:?}"
+    );
     assert!(
         elapsed < Duration::from_secs(3),
         "expected prompt termination after timeout, took {elapsed:?}"
