@@ -87,6 +87,143 @@ def main() -> int:
         assert summary["checks_failed"] == 0, summary
         print("PASS: real FFprobe metadata satisfied all 13 example-profile checks.")
 
+        # A video-only file must pass a profile that does not impose audio rules.
+        video_only = media_dir / "video only.mp4"
+        run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error",
+                "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25",
+                "-t", "1.5", "-c:v", "libx264", "-preset", "ultrafast",
+                "-pix_fmt", "yuv420p", "-an", str(video_only),
+            ]
+        )
+        video_only_profile = work / "video-only.toml"
+        video_only_profile.write_text(
+            """schema_version = 1
+name = "Video Only"
+
+[file]
+format_tokens_any = ["mp4"]
+min_duration_seconds = 1.0
+
+[video]
+required = true
+codecs_any = ["h264"]
+widths_any = [640]
+heights_any = [360]
+frame_rates_any = ["25/1"]
+""",
+            encoding="utf-8",
+        )
+        video_only_report = json.loads(
+            run(
+                [
+                    str(binary), "check", str(video_only),
+                    "--profile", str(video_only_profile), "--format", "json",
+                ]
+            ).stdout
+        )
+        assert video_only_report["result"] == "pass", video_only_report
+        print("PASS: video-only media validates when the profile has no audio rules.")
+
+        # An audio-only WAV checks the audio path independently of video metadata.
+        audio_only = media_dir / "audio only.wav"
+        run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error",
+                "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+                "-t", "1.5", "-c:a", "pcm_s16le", str(audio_only),
+            ]
+        )
+        audio_only_profile = work / "audio-only.toml"
+        audio_only_profile.write_text(
+            """schema_version = 1
+name = "Audio Only"
+
+[file]
+format_tokens_any = ["wav"]
+min_duration_seconds = 1.0
+
+[audio]
+required = true
+codecs_any = ["pcm_s16le"]
+sample_rates_hz_any = [48000]
+channels_any = [1]
+""",
+            encoding="utf-8",
+        )
+        audio_only_report = json.loads(
+            run(
+                [
+                    str(binary), "check", str(audio_only),
+                    "--profile", str(audio_only_profile), "--format", "json",
+                ]
+            ).stdout
+        )
+        assert audio_only_report["result"] == "pass", audio_only_report
+        print("PASS: audio-only WAV validates against audio delivery rules.")
+
+        # Every audio stream must satisfy the profile; the second track deliberately
+        # violates both the sample-rate and channel-count requirements.
+        multi_audio = media_dir / "multiple audio tracks.mp4"
+        run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error",
+                "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25",
+                "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+                "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=44100",
+                "-map", "0:v:0", "-map", "1:a:0", "-map", "2:a:0",
+                "-t", "2", "-c:v", "libx264", "-preset", "ultrafast",
+                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k",
+                "-ac:a:0", "2", "-ac:a:1", "1", "-shortest", str(multi_audio),
+            ]
+        )
+        multi_audio_profile = work / "multi-audio.toml"
+        multi_audio_profile.write_text(
+            """schema_version = 1
+name = "Consistent Audio Tracks"
+
+[file]
+format_tokens_any = ["mp4"]
+min_duration_seconds = 1.0
+
+[video]
+required = true
+codecs_any = ["h264"]
+widths_any = [640]
+heights_any = [360]
+frame_rates_any = ["25/1"]
+
+[audio]
+required = true
+codecs_any = ["aac"]
+sample_rates_hz_any = [48000]
+channels_any = [2]
+""",
+            encoding="utf-8",
+        )
+        multi_audio_result = run(
+            [
+                str(binary), "check", str(multi_audio),
+                "--profile", str(multi_audio_profile), "--format", "json",
+            ],
+            expected_code=1,
+        )
+        multi_audio_report = json.loads(multi_audio_result.stdout)
+        multi_audio_findings = multi_audio_report["findings"]
+        assert multi_audio_report["result"] == "fail", multi_audio_report
+        assert any(
+            finding["target"] == "audio[2]"
+            and finding["code"] == "AUDIO_SAMPLE_RATE_NOT_ALLOWED"
+            for finding in multi_audio_findings
+        ), multi_audio_findings
+        assert any(
+            finding["target"] == "audio[2]"
+            and finding["code"] == "AUDIO_CHANNEL_COUNT_NOT_ALLOWED"
+            for finding in multi_audio_findings
+        ), multi_audio_findings
+        print("PASS: every audio track is checked; the non-conforming second track is identified.")
+
         terminal = run(base + ["--format", "terminal"])
         markdown = run(base + ["--format", "markdown"])
         assert "PASS" in terminal.stdout, terminal.stdout
