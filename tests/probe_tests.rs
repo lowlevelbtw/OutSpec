@@ -86,19 +86,37 @@ fn write_test_executable(dir: &Path, name: &str) -> PathBuf {
         name.to_string()
     };
     let path = dir.join(executable_name);
-    fs::copy(probe_helper_binary(), &path).expect("copy native probe fixture executable");
+    let staging_path = dir.join(format!("{name}.staging"));
+    fs::copy(probe_helper_binary(), &staging_path)
+        .expect("copy native probe fixture executable");
 
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let mut permissions = fs::metadata(&path)
+        let mut permissions = fs::metadata(&staging_path)
             .expect("probe fixture metadata")
             .permissions();
         permissions.set_mode(0o755);
-        fs::set_permissions(&path, permissions).expect("set probe fixture executable mode");
+        fs::set_permissions(&staging_path, permissions)
+            .expect("set probe fixture executable mode");
     }
 
-    path
+    fs::rename(&staging_path, &path).expect("publish native probe fixture executable");
+
+    // Some Linux filesystems can briefly return ETXTBSY immediately after a file
+    // is copied into place. Preflight the executable before the test invokes it.
+    for _ in 0..20 {
+        match Command::new(&path).arg("--outspec-preflight").status() {
+            Ok(status) if status.success() => return path,
+            Ok(status) => panic!("probe fixture preflight failed with {status}"),
+            Err(error) if error.raw_os_error() == Some(26) => {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => panic!("probe fixture failed to launch during preflight: {error}"),
+        }
+    }
+
+    panic!("probe fixture remained text-busy after 20 preflight attempts");
 }
 
 #[test]
