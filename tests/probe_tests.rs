@@ -10,8 +10,8 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 static TEMP_COUNTER: AtomicUsize = AtomicUsize::new(0);
@@ -52,10 +52,8 @@ static PROBE_HELPER_BINARY: OnceLock<PathBuf> = OnceLock::new();
 fn probe_helper_binary() -> &'static Path {
     PROBE_HELPER_BINARY
         .get_or_init(|| {
-            let directory = std::env::temp_dir().join(format!(
-                "outspec-probe-helper-{}",
-                std::process::id()
-            ));
+            let directory =
+                std::env::temp_dir().join(format!("outspec-probe-helper-{}", std::process::id()));
             fs::create_dir_all(&directory).expect("create probe helper build directory");
 
             let executable_name = if cfg!(windows) {
