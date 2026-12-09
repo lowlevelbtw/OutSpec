@@ -50,17 +50,24 @@ fn write_test_executable(dir: &Path, name: &str, unix_body: &str, _win_body: &st
     use std::os::unix::fs::PermissionsExt;
 
     let path = dir.join(format!("{name}.sh"));
+    // Publish only after the script is completely written and closed. Executing a
+    // just-written script can otherwise race the filesystem and return ETXTBSY.
+    let staging_path = dir.join(format!("{name}.sh.tmp"));
     let script = format!("#!/bin/sh\n{unix_body}\n");
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
-        .open(&path)
+        .open(&staging_path)
         .expect("create unique unix test script");
     std::io::Write::write_all(&mut file, script.as_bytes()).expect("write unix test script");
+    file.sync_all().expect("sync unix test script");
     drop(file);
-    let mut perms = fs::metadata(&path).expect("script metadata").permissions();
+    let mut perms = fs::metadata(&staging_path)
+        .expect("script metadata")
+        .permissions();
     perms.set_mode(0o755);
-    fs::set_permissions(&path, perms).expect("chmod +x test script");
+    fs::set_permissions(&staging_path, perms).expect("chmod +x test script");
+    fs::rename(&staging_path, &path).expect("publish completed unix test script");
     path
 }
 
