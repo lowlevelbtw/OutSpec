@@ -66,8 +66,12 @@ jobs:
       - name: Install FFmpeg / FFprobe on Ubuntu
         if: matrix.toolchain == 'stable' && runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
 
       - name: Install FFmpeg / FFprobe on Windows
         if: matrix.toolchain == 'stable' && runner.os == 'Windows'
