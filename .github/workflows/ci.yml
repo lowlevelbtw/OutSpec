@@ -5,6 +5,7 @@ on:
   pull_request:
 permissions:
   contents: read
+
 jobs:
   fmt:
     name: Format check
@@ -18,8 +19,9 @@ jobs:
       - run: cargo fmt --all -- --check
       - name: Test release package verifier
         run: python3 scripts/test_release_package.py
+
   check:
-    name: Test & Clippy (${{ matrix.os }}, ${{ matrix.toolchain }})
+    name: Test, smoke & package (${{ matrix.os }}, ${{ matrix.toolchain }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -49,6 +51,7 @@ jobs:
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked --all-targets
       - run: cargo build --locked --release
+
       - name: Verify native macOS binary architecture
         if: startsWith(matrix.os, 'macos-')
         shell: bash
@@ -59,6 +62,46 @@ jobs:
             *) echo "Unsupported macOS runner architecture: $RUNNER_ARCH" >&2; exit 1 ;;
           esac
           file target/release/outspec | grep -q "$expected"
+
+      - name: Install FFmpeg / FFprobe on Ubuntu
+        if: matrix.toolchain == 'stable' && runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ffmpeg
+
+      - name: Install FFmpeg / FFprobe on Windows
+        if: matrix.toolchain == 'stable' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+          }
+          $chocoBin = Join-Path $env:ChocolateyInstall "bin"
+          Add-Content -Path $env:GITHUB_PATH -Value $chocoBin
+          $env:PATH = "$chocoBin;$env:PATH"
+          ffmpeg -version
+          ffprobe -version
+
+      - name: Install FFmpeg / FFprobe on macOS
+        if: matrix.toolchain == 'stable' && runner.os == 'macOS'
+        shell: bash
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            brew install ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+
+      - name: Run real-FFprobe smoke suite against the tested binary
+        if: matrix.toolchain == 'stable'
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            python scripts/ci_smoke.py target/release/outspec.exe
+          else
+            python3 scripts/ci_smoke.py target/release/outspec
+          fi
+
       - name: Package and verify native release archive
         if: matrix.toolchain == 'stable'
         shell: bash
@@ -71,80 +114,3 @@ jobs:
             python3 scripts/package_release.py --target "$target" --version v0.1.0-ci --binary target/release/outspec --output-dir dist
             python3 scripts/verify_release_package.py --archive "dist/outspec-v0.1.0-ci-$target.tar.gz" --target "$target"
           fi
-      - name: Upload native Windows binary for smoke test
-        if: matrix.toolchain == 'stable' && runner.os == 'Windows'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: outspec-smoke-${{ matrix.os }}
-          path: target/release/outspec.exe
-          if-no-files-found: error
-          retention-days: 1
-      - name: Upload native Unix binary for smoke test
-        if: matrix.toolchain == 'stable' && runner.os != 'Windows'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: outspec-smoke-${{ matrix.os }}
-          path: target/release/outspec
-          if-no-files-found: error
-          retention-days: 1
-  ffprobe-smoke:
-    name: Real FFprobe end-to-end smoke (${{ matrix.os }})
-    needs: check
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-22.04
-            artifact_os: ubuntu-latest
-            python: python3
-            binary: target/release/outspec
-          - os: windows-latest
-            artifact_os: windows-latest
-            python: python
-            binary: target/release/outspec.exe
-          - os: macos-15-intel
-            artifact_os: macos-15-intel
-            python: python3
-            binary: target/release/outspec
-          - os: macos-15
-            artifact_os: macos-15
-            python: python3
-            binary: target/release/outspec
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: outspec-smoke-${{ matrix.artifact_os }}
-          path: target/release
-      - name: Restore Unix executable permission
-        if: runner.os != 'Windows'
-        run: chmod +x "${{ matrix.binary }}"
-      - name: Install FFmpeg / FFprobe on Ubuntu
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends ffmpeg
-      - name: Install FFmpeg / FFprobe on Windows
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
-            choco install ffmpeg --yes --no-progress
-          }
-          $chocoBin = Join-Path $env:ChocolateyInstall "bin"
-          Add-Content -Path $env:GITHUB_PATH -Value $chocoBin
-          $env:PATH = "$chocoBin;$env:PATH"
-          ffmpeg -version
-          ffprobe -version
-      - name: Install FFmpeg / FFprobe on macOS
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            brew install ffmpeg
-          fi
-          ffmpeg -version
-          ffprobe -version
-      - name: Run real-FFprobe smoke suite
-        run: ${{ matrix.python }} scripts/ci_smoke.py ${{ matrix.binary }}
