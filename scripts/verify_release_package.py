@@ -5,10 +5,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import re
 import stat
 import tarfile
 import zipfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 TARGETS = {
     "x86_64-pc-windows-msvc": ("zip", "outspec.exe"),
@@ -43,11 +44,42 @@ def sha256(path: Path) -> str:
 
 
 def safe_member_name(name: str) -> str:
+    """Return a canonical relative POSIX member path or reject ambiguous paths."""
     normalized = name.replace("\\", "/")
-    path = PurePosixPath(normalized)
-    if path.is_absolute() or ".." in path.parts or not path.parts:
+    if not normalized or "\x00" in normalized or normalized.startswith("/"):
         raise ValueError(f"unsafe archive member path: {name!r}")
-    return normalized.rstrip("/")
+
+    # Windows drive paths and NTFS alternate data streams are not valid package paths.
+    if ":" in normalized:
+        raise ValueError(f"unsafe archive member path: {name!r}")
+
+    # A single trailing slash is permitted for directory entries.
+    candidate = normalized[:-1] if normalized.endswith("/") else normalized
+    if not candidate or candidate.endswith("/"):
+        raise ValueError(f"unsafe archive member path: {name!r}")
+
+    parts = candidate.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        raise ValueError(f"unsafe archive member path: {name!r}")
+    return "/".join(parts)
+
+
+def register_file_name(names: dict[str, str], name: str) -> None:
+    """Reject exact and case-insensitive collisions across extraction platforms."""
+    key = name.casefold()
+    previous = names.get(key)
+    if previous is not None:
+        raise ValueError(
+            f"duplicate or case-insensitive colliding archive members: {previous!r}, {name!r}"
+        )
+    names[key] = name
+
+
+def validate_zip_file_mode(name: str, mode: int) -> None:
+    """Reject ZIP entries whose Unix mode identifies a non-regular file."""
+    file_type = stat.S_IFMT(mode)
+    if file_type not in (0, stat.S_IFREG):
+        raise ValueError(f"non-regular ZIP member is not allowed: {name}")
 
 
 def main() -> int:
@@ -70,21 +102,24 @@ def main() -> int:
     binary_path = f"{package_root}/{binary_name}"
     required.add(binary_path)
 
-    names: set[str] = set()
+    # Track directories as well as files for collision detection. Only regular files
+    # count toward the package allowlist below.
+    member_names: dict[str, str] = {}
+    actual_files: set[str] = set()
     executable_mode: int | None = None
 
     if archive_type == "zip":
         with zipfile.ZipFile(archive_path, "r") as archive:
             for item in archive.infolist():
                 name = safe_member_name(item.filename)
-                if item.is_dir():
-                    continue
-                if name in names:
-                    raise ValueError(f"duplicate ZIP member: {name}")
-                names.add(name)
                 mode = item.external_attr >> 16
-                if stat.S_ISLNK(mode):
-                    raise ValueError(f"symbolic links are not allowed in release archives: {name}")
+                if item.is_dir():
+                    # The deterministic packager writes files only; directory entries
+                    # are unnecessary and can create extraction-path ambiguity.
+                    raise ValueError(f"directory entries are not allowed in release ZIPs: {name}")
+                validate_zip_file_mode(name, mode)
+                register_file_name(member_names, name)
+                actual_files.add(name)
                 if name == binary_path:
                     executable_mode = mode
     else:
@@ -92,18 +127,21 @@ def main() -> int:
             for item in archive.getmembers():
                 name = safe_member_name(item.name)
                 if item.isdir():
+                    register_file_name(member_names, name)
                     continue
                 if not item.isfile():
                     raise ValueError(f"non-regular TAR member is not allowed: {name}")
-                if name in names:
-                    raise ValueError(f"duplicate TAR member: {name}")
-                names.add(name)
+                register_file_name(member_names, name)
+                actual_files.add(name)
                 if name == binary_path:
                     executable_mode = item.mode
 
-    missing = sorted(required - names)
+    missing = sorted(required - actual_files)
+    unexpected = sorted(actual_files - required)
     if missing:
         raise ValueError("required release files are missing: " + ", ".join(missing))
+    if unexpected:
+        raise ValueError("unexpected release files are present: " + ", ".join(unexpected))
 
     # Unix archives must preserve executable permissions. Windows executables are
     # launched by their .exe extension and do not use POSIX execute bits.
@@ -116,13 +154,15 @@ def main() -> int:
     sidecar_parts = sidecar.read_text(encoding="utf-8").strip().split()
     if len(sidecar_parts) != 2 or sidecar_parts[1] != archive_path.name:
         raise ValueError("SHA-256 sidecar must contain exactly: <digest> <archive filename>")
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", sidecar_parts[0]):
+        raise ValueError("SHA-256 sidecar digest must be exactly 64 hexadecimal characters")
 
     actual_digest = sha256(archive_path)
     if sidecar_parts[0].lower() != actual_digest:
         raise ValueError("SHA-256 sidecar does not match the archive bytes")
 
     print(f"PASS: {archive_path.name}")
-    print(f"files={len(names)}")
+    print(f"files={len(actual_files)}")
     print(f"sha256={actual_digest}")
     print(f"binary={binary_path}")
     return 0
@@ -132,4 +172,4 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except (OSError, tarfile.TarError, zipfile.BadZipFile, ValueError) as error:
-        raise SystemExit(f"release package verification failed: {error}") from error
+        raise SystemExit(f"release package verification failed: {error}")

@@ -31,7 +31,7 @@ The original handoff specification is preserved in the [repository's original-ha
 
 ## Current Publication State
 
-The v0.1.0 source candidate is committed to the public `main` branch. It is not yet a published GitHub Release. The release workflow builds platform archives, produces SHA-256 checksums and artifact attestations, and creates a draft release for owner review. A draft is not a public release.
+The v0.1.0-rc1 source candidate is committed to the public `main` branch. It is not yet a published GitHub Release. The release workflow builds platform archives, produces SHA-256 checksums and artifact attestations, and creates a draft release for owner review. A draft is not a public release.
 
 ## Release History
 
