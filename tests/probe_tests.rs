@@ -9,7 +9,9 @@ use outspec::validate::validate;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 static TEMP_COUNTER: AtomicUsize = AtomicUsize::new(0);
@@ -45,43 +47,59 @@ impl Drop for TempDir {
     }
 }
 
-#[cfg(unix)]
-fn write_test_executable(dir: &Path, name: &str, unix_body: &str, _win_body: &str) -> PathBuf {
-    use std::os::unix::fs::PermissionsExt;
+static PROBE_HELPER_BINARY: OnceLock<PathBuf> = OnceLock::new();
 
-    let path = dir.join(format!("{name}.sh"));
-    // Publish only after the script is completely written and closed. Executing a
-    // just-written script can otherwise race the filesystem and return ETXTBSY.
-    let staging_path = dir.join(format!("{name}.sh.tmp"));
-    let script = format!("#!/bin/sh\n{unix_body}\n");
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&staging_path)
-        .expect("create unique unix test script");
-    std::io::Write::write_all(&mut file, script.as_bytes()).expect("write unix test script");
-    file.sync_all().expect("sync unix test script");
-    drop(file);
-    let mut perms = fs::metadata(&staging_path)
-        .expect("script metadata")
-        .permissions();
-    perms.set_mode(0o755);
-    fs::set_permissions(&staging_path, perms).expect("chmod +x test script");
-    fs::rename(&staging_path, &path).expect("publish completed unix test script");
-    path
+fn probe_helper_binary() -> &'static Path {
+    PROBE_HELPER_BINARY
+        .get_or_init(|| {
+            let directory = std::env::temp_dir().join(format!(
+                "outspec-probe-helper-{}",
+                std::process::id()
+            ));
+            fs::create_dir_all(&directory).expect("create probe helper build directory");
+
+            let executable_name = if cfg!(windows) {
+                "outspec-probe-helper.exe"
+            } else {
+                "outspec-probe-helper"
+            };
+            let output = directory.join(executable_name);
+            let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests")
+                .join("fixtures")
+                .join("probe_process_helper.rs");
+            let status = Command::new("rustc")
+                .arg("--edition=2024")
+                .arg(source)
+                .arg("-o")
+                .arg(&output)
+                .status()
+                .expect("compile native probe process fixture");
+            assert!(status.success(), "rustc failed to compile probe helper");
+            output
+        })
+        .as_path()
 }
 
-#[cfg(windows)]
-fn write_test_executable(dir: &Path, name: &str, _unix_body: &str, win_body: &str) -> PathBuf {
-    let path = dir.join(format!("{name}.cmd"));
-    let script = format!("@echo off\r\n{win_body}\r\n");
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&path)
-        .expect("create unique windows test script");
-    std::io::Write::write_all(&mut file, script.as_bytes()).expect("write windows test script");
-    drop(file);
+fn write_test_executable(dir: &Path, name: &str) -> PathBuf {
+    let executable_name = if cfg!(windows) {
+        format!("{name}.exe")
+    } else {
+        name.to_string()
+    };
+    let path = dir.join(executable_name);
+    fs::copy(probe_helper_binary(), &path).expect("copy native probe fixture executable");
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut permissions = fs::metadata(&path)
+            .expect("probe fixture metadata")
+            .permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&path, permissions).expect("set probe fixture executable mode");
+    }
+
     path
 }
 
@@ -301,17 +319,7 @@ fn probe_process_handles_non_zero_exit_and_truncates_large_stderr() {
     let input = dir.path().join("media.mp4");
     fs::write(&input, b"dummy").expect("write dummy media");
 
-    let unix_script = "line='eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'\n\
-                       i=0\n\
-                       while [ $i -lt 60 ]; do\n\
-                         printf '%s' \"$line\" >&2\n\
-                         i=$((i + 1))\n\
-                       done\n\
-                       exit 7";
-    let win_script = "for /L %%i in (1,1,60) do echo eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee 1>&2\r\n\
-                      exit /b 7";
-
-    let bin = write_test_executable(dir.path(), "fail_probe", unix_script, win_script);
+    let bin = write_test_executable(dir.path(), "fail_probe");
     let err = probe_file_with_config(&bin, &input, Duration::from_secs(5))
         .expect_err("non-zero exit should fail");
 
@@ -334,12 +342,7 @@ fn probe_process_terminates_and_reaps_timed_out_child() {
     let input = dir.path().join("media.mp4");
     fs::write(&input, b"dummy").expect("write dummy media");
 
-    let bin = write_test_executable(
-        dir.path(),
-        "hang_probe",
-        "exec sleep 5",
-        "for /L %%i in (1,1,2147483647) do @set x=%%i",
-    );
+    let bin = write_test_executable(dir.path(), "hang_probe");
 
     let start = Instant::now();
     let err = probe_file_with_config(&bin, &input, Duration::from_millis(150))
@@ -362,12 +365,7 @@ fn probe_process_rejects_stdout_exceeding_max_stdout_bytes() {
     let input = dir.path().join("media.mp4");
     fs::write(&input, b"dummy").expect("write dummy media");
 
-    let bin = write_test_executable(
-        dir.path(),
-        "big_stdout",
-        "head -c 4260000 /dev/zero",
-        "powershell -NoProfile -NonInteractive -Command \"[Console]::Out.Write('a' * 4260000)\"",
-    );
+    let bin = write_test_executable(dir.path(), "big_stdout");
 
     let err = probe_file_with_config(&bin, &input, Duration::from_secs(10))
         .expect_err("oversized stdout should fail");
