@@ -92,7 +92,7 @@ class ReleasePackageVerifierTests(unittest.TestCase):
                 archive.addfile(info)
 
             for relative in PACKAGE_FILES:
-                data = b"test package document\\n"
+                data = b"test package document\n"
                 info = tarfile.TarInfo(f"{package_root}/{relative}")
                 info.size = len(data)
                 info.mode = 0o644
@@ -106,7 +106,7 @@ class ReleasePackageVerifierTests(unittest.TestCase):
 
         digest = hashlib.sha256(archive_path.read_bytes()).hexdigest()
         sidecar = archive_path.with_name(archive_path.name + ".sha256")
-        sidecar.write_text(f"{digest}  {archive_path.name}\\n", encoding="utf-8")
+        sidecar.write_text(f"{digest}  {archive_path.name}\n", encoding="utf-8")
         return archive_path
 
     def _run_verifier(self, archive_path: Path) -> int:
