@@ -87,8 +87,7 @@ fn write_test_executable(dir: &Path, name: &str) -> PathBuf {
     };
     let path = dir.join(executable_name);
     let staging_path = dir.join(format!("{name}.staging"));
-    fs::copy(probe_helper_binary(), &staging_path)
-        .expect("copy native probe fixture executable");
+    fs::copy(probe_helper_binary(), &staging_path).expect("copy native probe fixture executable");
 
     #[cfg(unix)]
     {
@@ -97,8 +96,7 @@ fn write_test_executable(dir: &Path, name: &str) -> PathBuf {
             .expect("probe fixture metadata")
             .permissions();
         permissions.set_mode(0o755);
-        fs::set_permissions(&staging_path, permissions)
-            .expect("set probe fixture executable mode");
+        fs::set_permissions(&staging_path, permissions).expect("set probe fixture executable mode");
     }
 
     fs::rename(&staging_path, &path).expect("publish native probe fixture executable");
