@@ -102,7 +102,10 @@ def main() -> int:
     binary_path = f"{package_root}/{binary_name}"
     required.add(binary_path)
 
-    names: dict[str, str] = {}
+    # Track directories as well as files for collision detection. Only regular files
+    # count toward the package allowlist below.
+    member_names: dict[str, str] = {}
+    actual_files: set[str] = set()
     executable_mode: int | None = None
 
     if archive_type == "zip":
@@ -115,7 +118,8 @@ def main() -> int:
                     # are unnecessary and can create extraction-path ambiguity.
                     raise ValueError(f"directory entries are not allowed in release ZIPs: {name}")
                 validate_zip_file_mode(name, mode)
-                register_file_name(names, name)
+                register_file_name(member_names, name)
+                actual_files.add(name)
                 if name == binary_path:
                     executable_mode = mode
     else:
@@ -123,14 +127,15 @@ def main() -> int:
             for item in archive.getmembers():
                 name = safe_member_name(item.name)
                 if item.isdir():
+                    register_file_name(member_names, name)
                     continue
                 if not item.isfile():
                     raise ValueError(f"non-regular TAR member is not allowed: {name}")
-                register_file_name(names, name)
+                register_file_name(member_names, name)
+                actual_files.add(name)
                 if name == binary_path:
                     executable_mode = item.mode
 
-    actual_files = set(names.values())
     missing = sorted(required - actual_files)
     unexpected = sorted(actual_files - required)
     if missing:
