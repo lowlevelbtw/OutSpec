@@ -11,6 +11,10 @@ fn executable_name() -> String {
 }
 
 fn main() {
+    if std::env::args_os().any(|arg| arg == "--outspec-preflight") {
+        return;
+    }
+
     let name = executable_name();
 
     if name.contains("fail_probe") {
