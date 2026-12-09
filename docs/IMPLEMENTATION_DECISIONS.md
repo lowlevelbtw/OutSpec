@@ -57,7 +57,6 @@ This document records the concrete engineering decisions made for OutSpec v0.1.0
 - `05_DIAGNOSTICS_AND_EXIT_CODES.md` illustrative JSON showed `summary.checks_evaluated` and `summary.checks_failed`, while the Master Execution Prompt Section 3.6 also required `checks_passed`. **Resolution:** Included all three fields (`checks_evaluated`, `checks_passed`, `checks_failed`) in `ReportSummary`.
 - `03_PROFILE_FORMAT.md` left `[video]`/`[audio]` with `required = false` and zero constraints slightly ambiguous. **Resolution:** Rejected as an ineffective table, consistent with `[file]` requiring at least one constraint and the profile requiring at least one effective rule.
 
-
 ## 11. Explicit FFprobe Input Selection
 
 - **Decision:** Pass `-i` immediately before the user-supplied input path in the FFprobe argument vector.
@@ -67,6 +66,6 @@ This document records the concrete engineering decisions made for OutSpec v0.1.0
 ## 12. Reproducible CI and Release Packaging
 
 - **Decision:** CI uses `Cargo.lock` with `--locked` for Clippy, tests, and builds. GitHub Actions are pinned to immutable commit SHAs. The native build/test matrix covers Windows x86-64, Linux x86-64, macOS Intel, and macOS Apple Silicon; Ubuntu Rust 1.85 verifies the declared MSRV.
-- **Decision:** The CI smoke jobs download and execute the exact native release binaries built, tested, and packaged by the platform matrix. Unix executable permissions are restored after artifact download. Real FFprobe smoke tests run on Windows, Ubuntu, macOS Intel, and macOS Apple Silicon.
+- **Decision:** Each stable native matrix job runs the real-FFprobe smoke suite against the exact binary it just built and tested, then packages and verifies that same binary. Keeping build, smoke-test, and package steps together avoids cross-job artifact handoffs and ensures one platform's cancelled runner does not suppress another platform's smoke test.
 - **Decision:** The `v*` tag workflow builds Windows x86-64, Linux x86-64, macOS Intel, and macOS Apple-silicon binaries on matching native runners; packages each with the repository license and README-linked docs; creates SHA-256 sidecars; and attests the archives using GitHub artifact attestations.
 - **Trade-off:** The release workflow creates a draft only. The owner must inspect and publish it. The synthetic-media smoke suite invokes the actual FFprobe executable on locally generated H.264/AAC media and verifies the example profile, all report formats, a deliberate validation failure and exit code, output-overwrite protection, and input-file immutability on all four native targets. These synthetic tests do not replace tests against customer media. The M1 runner proves native Apple-silicon execution in CI, not behavior for every real-world media file or macOS device.
