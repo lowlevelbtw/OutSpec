@@ -17,18 +17,43 @@ Each archive contains the OutSpec executable, the repository's Apache-2.0 licens
 
 ### Verify an archive
 
-Linux/macOS:
+Replace `<version>` and `<target>` with the downloaded archive's actual version (including the `v` prefix) and target. Run from the directory containing the archive and its `.sha256` sidecar. Continue only if verification succeeds.
+
+Linux:
 
 ```sh
-sha256sum --check outspec-<version>-<target>.tar.gz.sha256
+archive='outspec-<version>-<target>.tar.gz'
+(
+  expected=$(awk -v name="$archive" 'NF == 2 && $2 == name && length($1) == 64 && $1 !~ /[^0-9a-fA-F]/ { digest = $1; matches++ } END { if (NR != 1 || matches != 1) exit 1; print digest }' "$archive.sha256") || { echo "Invalid or missing checksum for $archive" >&2; exit 1; }
+  printf '%s  %s\n' "$expected" "$archive" | sha256sum --check -
+)
+```
+
+macOS:
+
+```sh
+archive='outspec-<version>-<target>.tar.gz'
+(
+  expected=$(awk -v name="$archive" 'NF == 2 && $2 == name && length($1) == 64 && $1 !~ /[^0-9a-fA-F]/ { digest = $1; matches++ } END { if (NR != 1 || matches != 1) exit 1; print digest }' "$archive.sha256") || { echo "Invalid or missing checksum for $archive" >&2; exit 1; }
+  printf '%s  %s\n' "$expected" "$archive" | shasum -a 256 --check -
+)
 ```
 
 Windows PowerShell:
 
 ```powershell
-$expected = (Get-Content .\outspec-<version>-<target>.zip.sha256).Split(' ')[0]
-$actual = (Get-FileHash .\outspec-<version>-<target>.zip -Algorithm SHA256).Hash.ToLower()
-if ($actual -ne $expected) { throw 'SHA-256 mismatch' }
+$archive = 'outspec-<version>-<target>.zip'
+$sidecar = "$archive.sha256"
+$raw = Get-Content -LiteralPath $sidecar -Raw -ErrorAction Stop
+if ([string]::IsNullOrWhiteSpace($raw)) { throw "Empty checksum file: $sidecar" }
+$entry = $raw.Trim() -split '\s+', 2
+if ($entry.Count -ne 2 -or $entry[0] -notmatch '^[0-9a-fA-F]{64}$' -or $entry[1] -cne $archive) {
+    throw "Invalid checksum or archive name in $sidecar"
+}
+$expected = $entry[0].ToLowerInvariant()
+$actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
+if ($actual -ne $expected) { throw "SHA-256 mismatch for $archive" }
+Write-Host "OK: $archive"
 ```
 
 The calculated hash must match the sidecar. Artifact provenance can be inspected with GitHub CLI's `gh attestation verify` command; see [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations).
