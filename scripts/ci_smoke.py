@@ -22,17 +22,26 @@ def digest(path: Path) -> str:
     return hasher.hexdigest()
 
 
-def run(args: list[str], expected_code: int = 0) -> subprocess.CompletedProcess[str]:
-    result = subprocess.run(
-        [str(arg) for arg in args],
-        cwd=ROOT,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
+def run(
+    args: list[str],
+    expected_code: int = 0,
+    timeout: int = 60,
+) -> subprocess.CompletedProcess[str]:
+    try:
+        result = subprocess.run(
+            [str(arg) for arg in args],
+            cwd=ROOT,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(f"command timed out after {timeout}s: {args!r}") from error
     if result.returncode != expected_code:
         raise RuntimeError(
             f"command returned {result.returncode}, expected {expected_code}:\n"
@@ -41,9 +50,18 @@ def run(args: list[str], expected_code: int = 0) -> subprocess.CompletedProcess[
     return result
 
 
+def probe_streams(path: Path) -> list[dict[str, object]]:
+    probed = run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(path)], timeout=30)
+    data = json.loads(probed.stdout)
+    streams = data.get("streams")
+    if not isinstance(streams, list):
+        raise AssertionError(f"ffprobe JSON for {path.name} missing 'streams' list: {data!r}")
+    return streams
+
+
 def main() -> int:
     if len(sys.argv) != 2:
-        raise SystemExit("usage: python ci_smoke.py <path-to-outspect-binary>")
+        raise SystemExit("usage: python ci_smoke.py <path-to-outspec-binary>")
 
     binary = Path(sys.argv[1]).resolve()
     if not binary.is_file():
@@ -87,6 +105,180 @@ def main() -> int:
         assert summary["checks_failed"] == 0, summary
         print("PASS: real FFprobe metadata satisfied all 13 example-profile checks.")
 
+        # A video-only file must pass a profile that does not impose audio rules.
+        video_only = media_dir / "video only.mp4"
+        run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error",
+                "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25",
+                "-t", "1.5", "-c:v", "libx264", "-preset", "ultrafast",
+                "-pix_fmt", "yuv420p", "-an", str(video_only),
+            ]
+        )
+        video_only_profile = work / "video-only.toml"
+        video_only_profile.write_text(
+            """schema_version = 1
+name = "Video Only"
+
+[file]
+format_tokens_any = ["mp4"]
+min_duration_seconds = 1.0
+
+[video]
+required = true
+codecs_any = ["h264"]
+widths_any = [640]
+heights_any = [360]
+frame_rates_any = ["25/1"]
+""",
+            encoding="utf-8",
+        )
+        vo_streams = probe_streams(video_only)
+        assert len(vo_streams) == 1, vo_streams
+        assert vo_streams[0]["index"] == 0 and vo_streams[0]["codec_type"] == "video", vo_streams
+        assert vo_streams[0]["codec_name"] == "h264", vo_streams
+        assert vo_streams[0]["width"] == 640 and vo_streams[0]["height"] == 360, vo_streams
+        video_only_report = json.loads(
+            run(
+                [
+                    str(binary), "check", str(video_only),
+                    "--profile", str(video_only_profile), "--format", "json",
+                ]
+            ).stdout
+        )
+        assert video_only_report["result"] == "pass", video_only_report
+        assert video_only_report["summary"]["checks_failed"] == 0, video_only_report
+        assert video_only_report["findings"] == [], video_only_report
+        print("PASS: video-only media validates when the profile has no audio rules.")
+
+        # An audio-only WAV checks the audio path independently of video metadata.
+        audio_only = media_dir / "audio only.wav"
+        run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error",
+                "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+                "-t", "1.5", "-c:a", "pcm_s16le", str(audio_only),
+            ]
+        )
+        audio_only_profile = work / "audio-only.toml"
+        audio_only_profile.write_text(
+            """schema_version = 1
+name = "Audio Only"
+
+[file]
+format_tokens_any = ["wav"]
+min_duration_seconds = 1.0
+
+[audio]
+required = true
+codecs_any = ["pcm_s16le"]
+sample_rates_hz_any = [48000]
+channels_any = [1]
+""",
+            encoding="utf-8",
+        )
+        ao_streams = probe_streams(audio_only)
+        assert len(ao_streams) == 1, ao_streams
+        assert ao_streams[0]["index"] == 0 and ao_streams[0]["codec_type"] == "audio", ao_streams
+        assert ao_streams[0]["codec_name"] == "pcm_s16le", ao_streams
+        assert int(ao_streams[0]["sample_rate"]) == 48000, ao_streams
+        assert int(ao_streams[0]["channels"]) == 1, ao_streams
+        audio_only_report = json.loads(
+            run(
+                [
+                    str(binary), "check", str(audio_only),
+                    "--profile", str(audio_only_profile), "--format", "json",
+                ]
+            ).stdout
+        )
+        assert audio_only_report["result"] == "pass", audio_only_report
+        assert audio_only_report["summary"]["checks_failed"] == 0, audio_only_report
+        assert audio_only_report["findings"] == [], audio_only_report
+        print("PASS: audio-only WAV validates against audio delivery rules.")
+
+        # Every audio stream must satisfy the profile; the second track deliberately
+        # violates both the sample-rate and channel-count requirements.
+        multi_audio = media_dir / "multiple audio tracks.mp4"
+        run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error",
+                "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25",
+                "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+                "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=44100",
+                "-map", "0:v:0", "-map", "1:a:0", "-map", "2:a:0",
+                "-t", "2", "-c:v", "libx264", "-preset", "ultrafast",
+                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k",
+                "-ac:a:0", "2", "-ac:a:1", "1", "-shortest", str(multi_audio),
+            ]
+        )
+        multi_audio_profile = work / "multi-audio.toml"
+        multi_audio_profile.write_text(
+            """schema_version = 1
+name = "Consistent Audio Tracks"
+
+[file]
+format_tokens_any = ["mp4"]
+min_duration_seconds = 1.0
+
+[video]
+required = true
+codecs_any = ["h264"]
+widths_any = [640]
+heights_any = [360]
+frame_rates_any = ["25/1"]
+
+[audio]
+required = true
+codecs_any = ["aac"]
+sample_rates_hz_any = [48000]
+channels_any = [2]
+""",
+            encoding="utf-8",
+        )
+        ma_streams = probe_streams(multi_audio)
+        assert len(ma_streams) == 3, ma_streams
+        assert ma_streams[0]["index"] == 0 and ma_streams[0]["codec_type"] == "video", ma_streams
+        assert ma_streams[1]["index"] == 1 and ma_streams[1]["codec_type"] == "audio", ma_streams
+        assert ma_streams[1]["codec_name"] == "aac", ma_streams
+        assert int(ma_streams[1]["sample_rate"]) == 48000 and int(ma_streams[1]["channels"]) == 2, ma_streams
+        assert ma_streams[2]["index"] == 2 and ma_streams[2]["codec_type"] == "audio", ma_streams
+        assert ma_streams[2]["codec_name"] == "aac", ma_streams
+        assert int(ma_streams[2]["sample_rate"]) == 44100 and int(ma_streams[2]["channels"]) == 1, ma_streams
+        multi_audio_result = run(
+            [
+                str(binary), "check", str(multi_audio),
+                "--profile", str(multi_audio_profile), "--format", "json",
+            ],
+            expected_code=1,
+        )
+        multi_audio_report = json.loads(multi_audio_result.stdout)
+        multi_audio_findings = multi_audio_report["findings"]
+        assert multi_audio_report["result"] == "fail", multi_audio_report
+        assert multi_audio_report["summary"]["checks_failed"] == 2, multi_audio_report
+        assert {
+            (f["code"], f["target"], f["field"], f["actual"])
+            for f in multi_audio_findings
+        } == {
+            ("AUDIO_SAMPLE_RATE_NOT_ALLOWED", "audio[2]", "audio[2].sample_rate", 44100),
+            ("AUDIO_CHANNEL_COUNT_NOT_ALLOWED", "audio[2]", "audio[2].channels", 1),
+        }, multi_audio_findings
+        print("PASS: every audio track is checked; only the non-conforming audio[2] track fails.")
+
+        # Negative control: video-only media must fail when audio is required.
+        missing_audio = run(
+            [
+                str(binary), "check", str(video_only),
+                "--profile", str(multi_audio_profile), "--format", "json",
+            ],
+            expected_code=1,
+        )
+        missing_audio_report = json.loads(missing_audio.stdout)
+        assert missing_audio_report["result"] == "fail", missing_audio_report
+        assert [
+            (f["code"], f["target"]) for f in missing_audio_report["findings"]
+        ] == [("AUDIO_STREAM_MISSING", "audio")], missing_audio_report["findings"]
+        print("PASS: video-only media fails with AUDIO_STREAM_MISSING when audio is required.")
+
         terminal = run(base + ["--format", "terminal"])
         markdown = run(base + ["--format", "markdown"])
         assert "PASS" in terminal.stdout, terminal.stdout
@@ -114,10 +306,22 @@ def main() -> int:
 
         output_path = work / "report.json"
         run(base + ["--format", "json", "--output", str(output_path)])
+        assert output_path.read_text(encoding="utf-8") == passed.stdout, "output file differs from stdout JSON"
         report_hash = digest(output_path)
         run(base + ["--format", "json", "--output", str(output_path)], expected_code=4)
         assert digest(output_path) == report_hash, "existing report was overwritten"
-        print("PASS: existing output report is protected (exit code 4).")
+        run(base + ["--format", "json", "--output", str(media)], expected_code=4)
+        profile_hash = digest(video_only_profile)
+        run(
+            [
+                str(binary), "check", str(video_only),
+                "--profile", str(video_only_profile), "--format", "json",
+                "--output", str(video_only_profile),
+            ],
+            expected_code=4,
+        )
+        assert digest(video_only_profile) == profile_hash, "profile file was overwritten"
+        print("PASS: existing output, input-path, and profile-path overwrites are refused (exit code 4).")
 
         after_stat = media.stat()
         assert digest(media) == before_hash, "input media bytes changed"
