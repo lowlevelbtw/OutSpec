@@ -15,7 +15,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from package_release import TARGETS as PACKAGE_TARGETS  # noqa: E402
 from verify_release_package import (  # noqa: E402
+    TARGETS as VERIFY_TARGETS,
     PACKAGE_FILES,
     main,
     register_file_name,
@@ -25,6 +27,16 @@ from verify_release_package import (  # noqa: E402
 
 
 class ReleasePackageVerifierTests(unittest.TestCase):
+    def test_supported_release_targets(self) -> None:
+        self.assertEqual(PACKAGE_TARGETS, {
+            "x86_64-pc-windows-msvc": "zip",
+            "x86_64-unknown-linux-gnu": "tar.gz",
+        })
+        self.assertEqual(VERIFY_TARGETS, {
+            "x86_64-pc-windows-msvc": ("zip", "outspec.exe"),
+            "x86_64-unknown-linux-gnu": ("tar.gz", "outspec"),
+        })
+
     def test_canonicalizes_safe_relative_member_names(self) -> None:
         slash = chr(92)
         windows_path = "package" + slash + "docs" + slash + "README.md"

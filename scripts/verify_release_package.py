@@ -14,8 +14,6 @@ from pathlib import Path
 TARGETS = {
     "x86_64-pc-windows-msvc": ("zip", "outspec.exe"),
     "x86_64-unknown-linux-gnu": ("tar.gz", "outspec"),
-    "aarch64-apple-darwin": ("tar.gz", "outspec"),
-    "x86_64-apple-darwin": ("tar.gz", "outspec"),
 }
 PACKAGE_FILES = (
     "README.md",

@@ -4,7 +4,7 @@
 
 OutSpec is a local, read-only Rust CLI that validates one audio/video file against a reusable TOML delivery profile using FFprobe. It reports every detected mismatch with a stable finding code and a suggested remediation.
 
-> **Status:** v0.1.0-rc1 release candidate. Source is available on `main`. CI covers native Windows, Linux, macOS Intel, and Apple Silicon builds/tests, plus synthetic real-FFprobe end-to-end smoke tests on all four native targets. The Apple-silicon executable is built and run on a native M1 GitHub-hosted runner. Synthetic test media does not replace testing your own delivery files. Binary archives are built by the tag-triggered release workflow and assembled as a draft GitHub Release for owner review; they are not automatically published. **OutSpec** remains a working name pending trademark and namespace checks.
+> **Status:** v0.1.0-rc1 release candidate. Source is available on `main`. The v0.1.0-rc1 release targets Windows x86-64 and Linux x86-64 only, with native build/test and synthetic real-FFprobe smoke checks on both platforms. macOS support and binary distribution are deferred. Synthetic test media does not replace testing your own delivery files. Binary archives are built by the tag-triggered release workflow and assembled as a draft GitHub Release for owner review; they are not automatically published. **OutSpec** remains a working name pending trademark and namespace checks.
 
 ## Why OutSpec
 
@@ -25,7 +25,7 @@ Build from source:
 cargo build --locked --release
 ```
 
-Validate a local media file against the example profile (Linux/macOS):
+Validate a local media file against the example profile (Linux):
 
 ```sh
 ./target/release/outspec check final-export.mp4 --profile profiles/example-1080p.toml

@@ -33,12 +33,6 @@ jobs:
           - os: ubuntu-22.04
             toolchain: stable
             target: x86_64-unknown-linux-gnu
-          - os: macos-15-intel
-            toolchain: stable
-            target: x86_64-apple-darwin
-          - os: macos-15
-            toolchain: stable
-            target: aarch64-apple-darwin
           - os: ubuntu-latest
             toolchain: "1.85.0"
             target: x86_64-unknown-linux-gnu
@@ -51,17 +45,6 @@ jobs:
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked --all-targets
       - run: cargo build --locked --release
-
-      - name: Verify native macOS binary architecture
-        if: startsWith(matrix.os, 'macos-')
-        shell: bash
-        run: |
-          case "$RUNNER_ARCH" in
-            X64) expected="x86_64" ;;
-            ARM64) expected="arm64" ;;
-            *) echo "Unsupported macOS runner architecture: $RUNNER_ARCH" >&2; exit 1 ;;
-          esac
-          file target/release/outspec | grep -q "$expected"
 
       - name: Install FFmpeg / FFprobe on Ubuntu
         if: matrix.toolchain == 'stable' && runner.os == 'Linux'
@@ -83,16 +66,6 @@ jobs:
           $chocoBin = Join-Path $env:ChocolateyInstall "bin"
           Add-Content -Path $env:GITHUB_PATH -Value $chocoBin
           $env:PATH = "$chocoBin;$env:PATH"
-          ffmpeg -version
-          ffprobe -version
-
-      - name: Install FFmpeg / FFprobe on macOS
-        if: matrix.toolchain == 'stable' && runner.os == 'macOS'
-        shell: bash
-        run: |
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            brew install ffmpeg
-          fi
           ffmpeg -version
           ffprobe -version
 
