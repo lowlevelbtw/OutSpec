@@ -14,7 +14,7 @@ OutSpec turns those requirements into version-controlled TOML delivery contracts
 
 ## Architecture and Scope History
 
-The original handoff specification is preserved in the [repository's original-handoff directory](https://github.com/lowlevelbtw/OutSpec/tree/main/docs/specification/original-handoff). Its foundational decisions were:
+The original handoff specification is preserved in the [historical repository snapshot](https://github.com/lowlevelbtw/OutSpec/tree/6d84f442f06510b7599aa5869e2ed2f02f8bcd015d1f66f8cd0ae5f5c7b9270b/docs/specification/original-handoff). The working tree contains the maintained documentation and implementation; historical planning files and prompts remain available through Git history. Its foundational decisions were:
 
 1. One Rust package (Edition 2024, initial MSRV 1.85.0; no workspace).
 2. Local, read-only operation using external `ffprobe` through discrete process arguments; no shell interpolation, media mutation, upload, or network dependency.

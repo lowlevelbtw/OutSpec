@@ -1,41 +1,37 @@
 <h1 align="center">OutSpec</h1>
-
-<p align="center">
-  <strong>Media delivery, checked.</strong>
-</p>
-
-<p align="center">
-  Turn audio and video delivery requirements into repeatable, local checks.
-</p>
+<p align="center"><strong>Media delivery, checked.</strong></p>
+<p align="center">A local media validation CLI built with Rust and FFprobe.</p>
 
 <p align="center">
   <a href="https://github.com/lowlevelbtw/OutSpec/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lowlevelbtw/OutSpec/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status"></a>
   <img src="https://img.shields.io/badge/Rust-1.85%2B-CE422B?style=flat-square" alt="Rust 1.85 or newer">
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-2563eb?style=flat-square" alt="Windows and Linux x86-64">
-  <img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" alt="Apache 2.0 license">
-  <img src="https://img.shields.io/badge/status-v0.1.0--rc1-orange?style=flat-square" alt="Release candidate">
+  <img src="https://img.shields.io/badge/Windows%20%2F%20Linux-x86--64-64748b?style=flat-square" alt="Windows and Linux x86-64">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" alt="Apache 2.0 license"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/PROFILE_REFERENCE.md">Profiles</a> ·
   <a href="docs/REPORT_SCHEMA.md">Reports</a> ·
-  <a href="https://github.com/lowlevelbtw/OutSpec/releases">Releases</a>
+  <a href="#documentation">Documentation</a>
 </p>
 
 ---
 
-## What is OutSpec?
+## Overview
 
-OutSpec is a Rust command-line tool that checks a local audio or video file against a reusable TOML delivery profile. It uses FFprobe to inspect media metadata and reports mismatches with stable finding codes, expected and actual values, and suggested fixes.
+OutSpec checks audio and video files against reusable delivery specifications. Define the requirements in TOML, inspect a local file, and get a clear result describing what passed, what failed, and what needs to change.
 
-Delivery requirements often live in briefs, spreadsheets and export presets. OutSpec puts those requirements into a file that editors, media teams and automation pipelines can reuse and version alongside their work.
+Built for editors, media teams and developers who want consistent delivery checks without manually inspecting every export.
 
-It checks the file you have against the requirements you define. It does not modify the original media.
+- **Repeatable:** version-controlled delivery profiles.
+- **Read-only:** media inspection without modifying the source file.
+- **Actionable:** stable finding codes, expected and actual values, and suggested fixes.
+- **Automation-ready:** terminal, JSON and Markdown reports with predictable exit codes.
 
 ## Quick start
 
-Install [FFmpeg/FFprobe](https://ffmpeg.org/download.html) and ensure `ffprobe` is on your PATH. Source builds require Rust 1.85 or newer.
+Install [FFmpeg/FFprobe](https://ffmpeg.org/download.html) and Rust 1.85 or newer. Ensure `ffprobe` is available on your PATH.
 
 ```sh
 git clone https://github.com/lowlevelbtw/OutSpec.git
@@ -55,77 +51,40 @@ cargo build --locked --release
 .\target\release\outspec.exe check final-export.mp4 --profile profiles/example-1080p.toml
 ```
 
-An illustrative failure report:
-
-```text
-OutSpec 0.1.0-rc1 — FAIL
-Input:   final-export.mp4
-Profile: Example 1080p Delivery (schema v1)
-Checks:  13 evaluated, 12 passed, 1 failed
-
-FAIL VIDEO_WIDTH_NOT_ALLOWED
-  Field:    video[0].width
-  Expected: [1920]
-  Actual:   1280
-  Reason:   Video width is not permitted by this profile.
-  Fix:      Export the video stream at an allowed width (1920), then validate again.
-```
-
-See [Installation](docs/INSTALLATION.md) for binary archives, prerequisites and checksum verification.
+For installation details, see the [installation guide](docs/INSTALLATION.md).
 
 ## How it works
 
 ```mermaid
-flowchart TD
-    A["Media file"] --> C["FFprobe inspection"]
-    B["TOML profile"] --> D["Profile validation"]
-    C --> E["Compare metadata with requirements"]
-    D --> E
-    E --> F{"Requirements satisfied?"}
-    F -->|Yes| G["PASS"]
-    F -->|No| H["FAIL with findings"]
-    G --> I["Terminal / JSON / Markdown"]
-    H --> I
+flowchart LR
+    A["Media file"] --> B["FFprobe"]
+    C["TOML profile"] --> D["Validation"]
+    B --> D
+    D --> E["Pass / fail report"]
 ```
 
-| Stage | What happens |
-|---|---|
-| **Define** | Record delivery requirements in a TOML profile. |
-| **Inspect** | Read metadata with FFprobe. |
-| **Validate** | Compare file, video and audio properties against the configured rules. |
-| **Report** | Return the result, actionable findings and a stable process exit code. |
-
-The diagram shows the normal validation path. Configuration, inspection and report errors have their own exit codes.
-
-## Supported checks
-
-| File and container | Video | Audio |
+| File | Video | Audio |
 |---|---|---|
-| Container format tokens | Stream presence | Stream presence |
-| Duration bounds | Codec | Codec |
-| Maximum file size | Width and height | Sample rate |
-| | Exact average frame rate | Channel count |
+| Container format | Stream presence | Stream presence |
+| Duration | Codec | Codec |
+| File size | Resolution | Sample rate |
+| | Average frame rate | Channel count |
 
-Configured stream constraints apply to every relevant stream. If required metadata is unavailable, OutSpec reports it instead of guessing.
+Configured stream rules apply to every relevant stream. Missing metadata produces a finding instead of being silently ignored.
 
 ## Delivery profiles
 
-A profile describes what a delivery file must satisfy. For example:
+A profile makes the requirements explicit. This example checks for H.264 video at 1920 × 1080 with AAC stereo audio.
 
 ```toml
 schema_version = 1
-name = "Example 1080p Delivery"
-
-[file]
-format_tokens_any = ["mp4"]
-max_size_bytes = 1_000_000_000
+name = "1080p Delivery"
 
 [video]
 required = true
 codecs_any = ["h264"]
 widths_any = [1920]
 heights_any = [1080]
-frame_rates_any = ["30000/1001", "25/1"]
 
 [audio]
 required = true
@@ -134,74 +93,57 @@ sample_rates_hz_any = [48000]
 channels_any = [2]
 ```
 
-This is a shortened example, not an official delivery specification. The repository includes a [complete example profile](profiles/example-1080p.toml) and a [reference for all supported rules](docs/PROFILE_REFERENCE.md).
+Explore the [complete example](profiles/example-1080p.toml) and [profile reference](docs/PROFILE_REFERENCE.md). Example profiles are illustrative, not official platform or broadcaster specifications.
 
-## Reports and automation
+## Reports
 
-Select `--format terminal`, `--format json` or `--format markdown`. Add `--output report.json` when generating a JSON report to save it to a new file.
+A failed requirement produces a diagnostic like this:
+
+```text
+FAIL VIDEO_WIDTH_NOT_ALLOWED
+  Field:    video[0].width
+  Expected: [1920]
+  Actual:   1280
+  Reason:   Video width is not permitted by this profile.
+  Fix:      Export the video stream at an allowed width (1920), then validate again.
+```
+
+Choose `--format terminal`, `--format json` or `--format markdown`. Use `--output` to save a report to a new file. Existing files are never overwritten by report generation.
 
 | Exit code | Meaning |
 |---:|---|
-| `0` | Pass |
-| `1` | Delivery requirements failed |
-| `2` | Usage or profile error |
-| `3` | Media inspection error |
-| `4` | Report or output error |
+| 0 | All configured requirements passed |
+| 1 | Delivery requirements failed |
+| 2 | Usage or profile error |
+| 3 | Media inspection error |
+| 4 | Report or output error |
 
-Report formats share the same validation result. JSON output contains no progress logs or ANSI escape codes, and operational errors go to standard error.
+See the [report schema](docs/REPORT_SCHEMA.md) and [exit code reference](docs/EXIT_CODES.md) for integration details.
 
-OutSpec refuses to overwrite existing output files or write reports to the input media or profile path. See [Report Schema](docs/REPORT_SCHEMA.md) and [Exit Codes](docs/EXIT_CODES.md) for the automation contract.
+## Compatibility and scope
 
-## Design principles
+Windows and Linux x86-64 are the supported release targets. GitHub Actions checks Rust formatting, linting, tests, builds, real-FFprobe synthetic-media validation and release packaging.
 
-**Read-only by design.** Inspect media without repairing, transcoding or uploading it.
+OutSpec is a metadata validator, not a full media quality-control system. It does not decode every frame, measure loudness, verify subtitle readability or guarantee platform acceptance. It checks one local file per invocation. macOS distribution is not currently supported.
 
-**Requirements belong in profiles.** Keep delivery contracts explicit, reusable and version-controlled.
+The source is available now. Binary releases are pending release review; when published, they will appear on [GitHub Releases](https://github.com/lowlevelbtw/OutSpec/releases).
 
-**Failures should be actionable.** Explain what differs from the specification and how to address it.
+## Documentation
 
-**Be honest about scope.** Metadata checks are not full media quality control. OutSpec does not perform full decoding, perceptual quality assessment, loudness analysis or subtitle verification. It checks one file per invocation and does not guarantee platform acceptance.
-
-Read [Limitations](docs/LIMITATIONS.md) and [Implementation Decisions](docs/IMPLEMENTATION_DECISIONS.md) for the details.
-
-## Tests and compatibility
-
-| Platform | Release scope |
+| Guide | Contents |
 |---|---|
-| Windows x86-64 | Supported target |
-| Linux x86-64 | Supported target |
-| macOS | Deferred |
-
-GitHub Actions runs formatting, Clippy, Rust tests, release builds, Rust 1.85 compatibility, native FFprobe smoke tests and package verification. The synthetic media suite includes video-only, audio-only and multi-audio-stream cases.
-
-Passing CI does not replace testing representative delivery media on the intended operating system.
-
-**v0.1.0-rc1 is a release candidate.** Source is available on `main`. Binary publication is a separate step: the tag-triggered workflow prepares Windows and Linux archives, SHA-256 checksums and provenance attestations in a draft release for review. Windows binaries are not Authenticode-signed. OutSpec remains a working name pending trademark and namespace checks.
-
-See [Release Process](docs/RELEASE_PROCESS.md), [Release Notes](docs/RELEASE_NOTES.md) and [GitHub Releases](https://github.com/lowlevelbtw/OutSpec/releases).
-
-## Repository layout
-
-```text
-OutSpec/
-├── src/                  Rust implementation
-├── profiles/             Example delivery profiles
-├── tests/                Integration tests and fixtures
-├── scripts/              Smoke tests and release tools
-├── docs/                 Technical reference
-├── .github/workflows/    CI and release workflows
-├── Cargo.toml
-├── Cargo.lock
-├── LICENSE
-└── README.md
-```
+| [Installation](docs/INSTALLATION.md) | Setup, builds and checksum verification |
+| [Profile reference](docs/PROFILE_REFERENCE.md) | Delivery rules and matching semantics |
+| [Report schema](docs/REPORT_SCHEMA.md) | Structured output and finding codes |
+| [Exit codes](docs/EXIT_CODES.md) | CLI integration |
+| [Limitations](docs/LIMITATIONS.md) | Scope and operational caveats |
+| [Implementation decisions](docs/IMPLEMENTATION_DECISIONS.md) | Architecture |
+| [Release notes](docs/RELEASE_NOTES.md) · [Release process](docs/RELEASE_PROCESS.md) | Release status and verification |
 
 ## Contributing
 
-Focused bug reports and pull requests are welcome. Include reproduction steps, operating system, OutSpec and FFprobe versions, expected behavior and actual results. Use synthetic or shareable media instead of private customer files.
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting changes. See [Project Origin](docs/PROJECT_ORIGIN.md) and [AUTHORS.md](AUTHORS.md) for project history and attribution.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance and [AUTHORS.md](AUTHORS.md) for attribution. The [project history](docs/PROJECT_ORIGIN.md) records original design decisions and provenance.
 
 ## License
 
-OutSpec is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for the full terms.
+Licensed under [Apache 2.0](LICENSE).
