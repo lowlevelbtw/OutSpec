@@ -48,8 +48,16 @@ pub fn probe_file_with_config(
 ) -> Result<MediaMetadata, ProbeError> {
     let file_size_bytes = read_local_file_size(input)?;
 
+    // On Unix, a relative filename such as "file:clip.wav" is a valid local path
+    // but FFprobe interprets it as a URL. Prefix it without resolving symlinks.
+    let probe_input = if cfg!(unix) && input.is_relative() {
+        Path::new(".").join(input)
+    } else {
+        input.to_path_buf()
+    };
+
     let mut child = Command::new(ffprobe_bin)
-        .args(build_ffprobe_args(input))
+        .args(build_ffprobe_args(&probe_input))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

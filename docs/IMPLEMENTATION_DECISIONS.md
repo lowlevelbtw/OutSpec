@@ -62,7 +62,8 @@ This document records the concrete engineering decisions made for OutSpec v0.1.0
 
 - **Decision:** Pass `-i` immediately before the user-supplied input path in the FFprobe argument vector.
 - **Rationale:** `-i input_url` is an explicitly documented FFprobe input form. Using it makes the input role unambiguous while preserving discrete argument passing and paths containing spaces or Unicode. FFprobe also supports a positional `input_url`; this explicit form is a clarity and testability choice, not a claim that existing dash-prefixed files were proven broken.
-- **Verification:** The argument order has a regression test, and the CI real-media smoke test exercises FFprobe against a generated file whose name includes spaces and Unicode. Official FFprobe documentation lists `-i input_url` as an input option: https://ffmpeg.org/ffprobe.html.
+- **Local path handling:** Before spawning FFprobe, prefix relative Unix input paths with `./` so protocol-like filenames (e.g., `file:clip.wav`) are opened as local files. Do not canonicalize the path or alter the user-supplied input path in reports.
+- **Verification:** The argument order has a regression test, and the CI real-media smoke test exercises FFprobe against a generated file whose name includes spaces and Unicode, plus protocol-like local filenames on Unix. Official FFprobe documentation lists `-i input_url` as an input option: https://ffmpeg.org/ffprobe.html.
 
 ## 12. Reproducible CI and Release Packaging
 
