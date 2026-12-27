@@ -269,3 +269,34 @@ frame_rates_any = ["25/1"]
             .all(|f| f.code == FindingCode::MetadataUnavailable && f.actual.is_null())
     );
 }
+
+#[test]
+fn duration_findings_preserve_observed_precision_near_inclusive_boundaries() {
+    let profile = standard_profile();
+    let cases = [
+        (
+            0.999979,
+            FindingCode::FileDurationTooShort,
+            1.0,
+            "0.999979s",
+        ),
+        (
+            60.000021,
+            FindingCode::FileDurationTooLong,
+            60.0,
+            "60.000021s",
+        ),
+    ];
+    for (actual, code, bound, displayed) in cases {
+        let mut media = passing_media();
+        media.duration_seconds = Some(actual);
+        let report = validate("boundary.mp4", &profile, &media);
+        assert_eq!(report.result, ValidationResult::Fail);
+        assert_eq!(report.findings.len(), 1);
+        let finding = &report.findings[0];
+        assert_eq!(finding.code, code);
+        assert_eq!(finding.expected.as_f64(), Some(bound));
+        assert_eq!(finding.actual.as_f64(), Some(actual));
+        assert!(finding.message.contains(displayed), "{}", finding.message);
+    }
+}

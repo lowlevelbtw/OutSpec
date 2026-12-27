@@ -108,7 +108,7 @@ fn validate_file_rules(
                 expected: json!(min_duration),
                 actual: json!(actual),
                 message: format!(
-                    "File duration ({actual:.3}s) is shorter than the minimum allowed ({min_duration}s)."
+                    "File duration ({actual}s) is shorter than the minimum allowed ({min_duration}s)."
                 ),
                 remediation: format!(
                     "Provide a media export at least {min_duration} seconds long, then validate again."
@@ -136,7 +136,7 @@ fn validate_file_rules(
                 expected: json!(max_duration),
                 actual: json!(actual),
                 message: format!(
-                    "File duration ({actual:.3}s) exceeds the maximum allowed ({max_duration}s)."
+                    "File duration ({actual}s) exceeds the maximum allowed ({max_duration}s)."
                 ),
                 remediation: format!(
                     "Trim the media export to at most {max_duration} seconds, then validate again."
