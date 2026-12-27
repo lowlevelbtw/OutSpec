@@ -263,6 +263,17 @@ fn normalize_stream(obj: &serde_json::Map<String, Value>, fallback_index: usize)
 
     let stream_type = match obj.get("codec_type").and_then(Value::as_str) {
         Some(raw) => match raw.trim().to_ascii_lowercase().as_str() {
+            // FFprobe exposes embedded cover art as video with an attached-picture
+            // disposition. It is not a delivery video track.
+            "video"
+                if obj
+                    .get("disposition")
+                    .and_then(|disposition| disposition.get("attached_pic"))
+                    .and_then(Value::as_u64)
+                    == Some(1) =>
+            {
+                StreamType::Other("attached_pic".to_string())
+            }
             "video" => StreamType::Video,
             "audio" => StreamType::Audio,
             other => StreamType::Other(other.to_string()),

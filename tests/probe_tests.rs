@@ -226,6 +226,70 @@ fn preserves_audio_only_video_only_multi_stream_and_other_stream_types() {
 }
 
 #[test]
+fn attached_cover_art_does_not_count_as_delivery_video() {
+    let raw = r#"{"streams":[{"index":0,"codec_type":"audio","codec_name":"aac"},
+        {"index":2,"codec_type":"video","codec_name":"mjpeg","width":64,"height":64,
+         "disposition":{"attached_pic":1}}]}"#;
+    let media = parse_ffprobe_json(raw, 1024).expect("valid cover art metadata");
+    assert_eq!(media.streams[0].stream_type, StreamType::Audio);
+    assert_eq!(
+        media.streams[1].stream_type,
+        StreamType::Other("attached_pic".to_string())
+    );
+    assert_eq!(media.streams[1].index, 2);
+    assert_eq!(media.streams[1].codec_name.as_deref(), Some("mjpeg"));
+    let required = Profile::from_toml_str(
+        "schema_version = 1\nname = 'Video required'\n[video]\nrequired = true\n",
+    )
+    .expect("valid required video profile");
+    let report = validate("cover.m4a", &required, &media);
+    assert_eq!(report.result, ValidationResult::Fail);
+    assert_eq!(report.summary.checks_evaluated, 1);
+    assert_eq!(report.findings.len(), 1);
+    assert_eq!(report.findings[0].code.as_str(), "VIDEO_STREAM_MISSING");
+    let optional = Profile::from_toml_str(
+        "schema_version = 1\nname = 'Optional video'\n[video]\nrequired = false\ncodecs_any = ['h264']\n",
+    ).expect("valid optional video profile");
+    let report = validate("cover.m4a", &optional, &media);
+    assert_eq!(report.result, ValidationResult::Pass);
+    assert_eq!(report.summary.checks_evaluated, 0);
+}
+
+#[test]
+fn attached_cover_art_does_not_mask_or_fail_real_video_tracks() {
+    let raw = r#"{"streams":[
+        {"index":1,"codec_type":"video","codec_name":"h264","disposition":{"attached_pic":0}},
+        {"index":2,"codec_type":"video","codec_name":"mjpeg","disposition":{"attached_pic":1}},
+        {"index":4,"codec_type":"video","codec_name":"hevc","disposition":{"still_image":1}},
+        {"index":5,"codec_type":"video","codec_name":"h264","disposition":{"attached_pic":"not-a-number"}},
+        {"index":6,"codec_type":"video","codec_name":"h264"},
+        {"index":7,"codec_type":"attachment","codec_name":"ttf"}]}"#;
+    let media = parse_ffprobe_json(raw, 1024).expect("valid mixed stream metadata");
+    assert_eq!(
+        media
+            .streams
+            .iter()
+            .filter(|s| s.stream_type == StreamType::Video)
+            .map(|s| s.index)
+            .collect::<Vec<_>>(),
+        vec![1, 4, 5, 6]
+    );
+    assert_eq!(
+        media.streams[5].stream_type,
+        StreamType::Other("attachment".to_string())
+    );
+    let profile = Profile::from_toml_str(
+        "schema_version = 1\nname = 'H264 video'\n[video]\nrequired = true\ncodecs_any = ['h264']\n",
+    ).expect("valid video codec profile");
+    let report = validate("mixed.mp4", &profile, &media);
+    assert_eq!(report.result, ValidationResult::Fail);
+    assert_eq!(report.summary.checks_evaluated, 5);
+    assert_eq!(report.findings.len(), 1);
+    assert_eq!(report.findings[0].target, "video[4]");
+    assert_eq!(report.findings[0].code.as_str(), "VIDEO_CODEC_NOT_ALLOWED");
+}
+
+#[test]
 fn handles_missing_null_and_malformed_optional_fields_without_panicking() {
     let raw = r#"{
         "format": {

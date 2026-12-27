@@ -199,6 +199,65 @@ channels_any = [1]
         assert audio_only_report["findings"] == [], audio_only_report
         print("PASS: audio-only WAV validates against audio delivery rules.")
 
+        # FFprobe labels embedded cover images as video streams with attached_pic=1.
+        # They must not satisfy a motion-video requirement or violate video codec rules.
+        cover = media_dir / "cover.jpg"
+        run([
+            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            "-f", "lavfi", "-i", "color=c=blue:s=64x64:d=1",
+            "-frames:v", "1", "-threads", "1", str(cover),
+        ])
+        audio_with_cover = media_dir / "audio with cover.m4a"
+        run([
+            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            "-i", str(audio_only), "-i", str(cover),
+            "-map", "0:a:0", "-map", "1:v:0", "-c:a", "aac", "-c:v", "copy",
+            "-disposition:v:0", "attached_pic", str(audio_with_cover),
+        ])
+        artwork_streams = probe_streams(audio_with_cover)
+        assert sorted(
+            (stream["codec_type"], stream["disposition"]["attached_pic"])
+            for stream in artwork_streams
+        ) == [("audio", 0), ("video", 1)], artwork_streams
+        artwork_hash = digest(audio_with_cover)
+        required_video = work / "required-video.toml"
+        required_video.write_text(
+            "schema_version = 1\nname = 'Video required'\n[video]\nrequired = true\n",
+            encoding="utf-8",
+        )
+        artwork_report = json.loads(run([
+            str(binary), "check", str(audio_with_cover), "--profile", str(required_video),
+            "--format", "json",
+        ], expected_code=1).stdout)
+        assert artwork_report["result"] == "fail", artwork_report
+        assert artwork_report["summary"] == {
+            "checks_evaluated": 1, "checks_passed": 0, "checks_failed": 1,
+        }, artwork_report
+        assert [f["code"] for f in artwork_report["findings"]] == ["VIDEO_STREAM_MISSING"], artwork_report
+        # A real video alongside an embedded image still satisfies the same video-only profile.
+        video_with_cover = media_dir / "video with cover.mp4"
+        run([
+            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            "-i", str(video_only), "-i", str(cover),
+            "-map", "0:v:0", "-map", "1:v:0", "-c:v", "copy",
+            "-disposition:v:1", "attached_pic", str(video_with_cover),
+        ])
+        mixed_streams = probe_streams(video_with_cover)
+        assert sorted(
+            (stream["codec_name"], stream["disposition"]["attached_pic"])
+            for stream in mixed_streams
+        ) == [("h264", 0), ("mjpeg", 1)], mixed_streams
+        mixed_hash = digest(video_with_cover)
+        mixed_report = json.loads(run([
+            str(binary), "check", str(video_with_cover), "--profile", str(video_only_profile),
+            "--format", "json",
+        ]).stdout)
+        assert mixed_report["result"] == "pass", mixed_report
+        assert mixed_report["summary"] == video_only_report["summary"], mixed_report
+        assert mixed_report["findings"] == [], mixed_report
+        assert digest(audio_with_cover) == artwork_hash and digest(video_with_cover) == mixed_hash
+        print("PASS: cover art does not count as delivery video or violate real video constraints.")
+
         # Unix permits a filename that FFprobe would otherwise interpret as a URL.
         if os.name == "posix":
             control = work / "clip.wav"
