@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,11 +28,12 @@ def run(
     args: list[str],
     expected_code: int = 0,
     timeout: int = 60,
+    cwd: Path = ROOT,
 ) -> subprocess.CompletedProcess[str]:
     try:
         result = subprocess.run(
             [str(arg) for arg in args],
-            cwd=ROOT,
+            cwd=cwd,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -195,6 +198,48 @@ channels_any = [1]
         assert audio_only_report["summary"]["checks_failed"] == 0, audio_only_report
         assert audio_only_report["findings"] == [], audio_only_report
         print("PASS: audio-only WAV validates against audio delivery rules.")
+
+        # Unix permits a filename that FFprobe would otherwise interpret as a URL.
+        if os.name == "posix":
+            control = work / "clip.wav"
+            intended = work / "file:clip.wav"
+            shutil.copyfile(audio_only, control)
+            run(
+                [
+                    "ffmpeg", "-hide_banner", "-loglevel", "error",
+                    "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=8000",
+                    "-t", "1.5", "-c:a", "pcm_s16le", str(intended),
+                ]
+            )
+            assert int(probe_streams(control)[0]["sample_rate"]) == 48000
+            assert int(probe_streams(intended)[0]["sample_rate"]) == 8000
+            before = {path: digest(path) for path in (control, intended)}
+            control_report = json.loads(run(
+                [
+                    str(binary), "check", control.name,
+                    "--profile", str(audio_only_profile), "--format", "json",
+                ],
+                cwd=work,
+            ).stdout)
+            assert control_report["result"] == "pass", control_report
+            assert control_report["input"] == control.name, control_report
+            for input_name in ("file:clip.wav", "./file:clip.wav", str(intended)):
+                result = run(
+                    [
+                        str(binary), "check", input_name,
+                        "--profile", str(audio_only_profile), "--format", "json",
+                    ],
+                    expected_code=1,
+                    cwd=work,
+                )
+                colon_report = json.loads(result.stdout)
+                assert colon_report["input"] == input_name, colon_report
+                assert colon_report["result"] == "fail", colon_report
+                assert [
+                    (f["code"], f["actual"]) for f in colon_report["findings"]
+                ] == [("AUDIO_SAMPLE_RATE_NOT_ALLOWED", 8000)], colon_report
+            assert all(digest(path) == original for path, original in before.items())
+            print("PASS: protocol-like filenames inspect the intended local media, not a sibling.")
 
         # Every audio stream must satisfy the profile; the second track deliberately
         # violates both the sample-rate and channel-count requirements.
