@@ -80,5 +80,5 @@ If present, `required` is mandatory. If `required = false`, at least one stream 
 ## Matching Semantics
 
 - Every stream of a configured media type (`video` or `audio`) is evaluated individually; a passing first track never hides a failing second track.
-- Subtitle, data, and attachment streams are preserved as `other` and never mislabeled as video or audio.
+- Subtitle, data, and attachment streams are preserved as `other` and never mislabeled as video or audio. Embedded cover art reported by FFprobe as a video stream with `disposition.attached_pic = 1` is also treated as non-video (`other`); it neither satisfies a required video rule nor participates in video constraints.
 - Missing or unparseable metadata for a configured rule produces a `METADATA_UNAVAILABLE` failure finding. Unconfigured rules are never evaluated.
