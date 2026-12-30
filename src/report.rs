@@ -88,11 +88,12 @@ pub fn render_markdown(report: &ValidationReport) -> String {
     let _ = writeln!(out, "# OutSpec Validation Report ({verdict})");
     let _ = writeln!(out);
     let _ = writeln!(out, "- **OutSpec Version:** `{}`", report.outspec_version);
-    let _ = writeln!(out, "- **Input:** `{}`", report.input);
+    let _ = writeln!(out, "- **Input:** {}", markdown_code_span(&report.input));
     let _ = writeln!(
         out,
         "- **Profile:** {} (`schema_version = {}`)",
-        report.profile.name, report.profile.schema_version
+        markdown_profile_name(&report.profile.name),
+        report.profile.schema_version
     );
     let _ = writeln!(out, "- **Result:** `{}`", report.result);
     let _ = writeln!(
@@ -159,6 +160,27 @@ pub fn write_report_to_file(
             path: Some(output_path.to_path_buf()),
             source,
         })
+}
+
+fn markdown_code_span(value: &str) -> String {
+    let longest = value.split(|ch| ch != '`').map(str::len).max().unwrap_or(0);
+    if longest == 0 {
+        format!("`{value}`")
+    } else {
+        let fence = "`".repeat(longest + 1);
+        format!("{fence} {value} {fence}")
+    }
+}
+
+fn markdown_profile_name(value: &str) -> String {
+    let mut escaped = String::with_capacity(value.len());
+    for ch in value.chars() {
+        if matches!(ch, '\\' | '*' | '_' | '`' | '[' | ']' | '~' | '<' | '>' | '&') {
+            escaped.push('\\');
+        }
+        escaped.push(ch);
+    }
+    escaped
 }
 
 fn write_markdown_finding(out: &mut String, finding: &Finding) {
