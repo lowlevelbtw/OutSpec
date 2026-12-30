@@ -1,43 +1,25 @@
-<p align="center">
-  <img src="assets/wordmark.svg" alt="OutSpec" width="350">
-</p>
+# OutSpec
 
-<p align="center">Check media files against delivery specifications before sending them.</p>
+Check your media export against a delivery specification before handing it off.
 
-<p align="center">
-  <a href="https://github.com/lowlevelbtw/OutSpec/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/lowlevelbtw/OutSpec/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/license-Apache%202.0-695746"></a>
-</p>
+![Illustrative media delivery check: required width 1920 pixels, measured width 1280 pixels, failed.](assets/readme-delivery.svg)
 
-<p align="center">
-  <a href="#quick-start">Quick start</a> ·
-  <a href="docs/PROFILE_REFERENCE.md">Profiles</a> ·
-  <a href="docs/REPORT_SCHEMA.md">Reports</a>
-</p>
+OutSpec is a Rust command-line tool that reads media metadata with FFprobe and
+checks it against a reusable TOML profile. It reports exactly which configured
+requirements passed or failed without modifying the file.
 
-OutSpec is a local Rust CLI that inspects media with FFprobe and compares the
-metadata with a TOML delivery profile.
+[Quick start](#quick-start) · [Profiles](docs/PROFILE_REFERENCE.md) · [Report format](docs/REPORT_SCHEMA.md)
+
+The illustration is based on the documented width-mismatch diagnostic.
 
 <a id="overview"></a>
+<a id="know-what-failed"></a>
 
-## Know what failed
-
-A delivery profile can require a width of 1920 pixels. If a video is exported
-at 1280, the report names the field, expected value and actual value:
-
-```text
-FAIL VIDEO_WIDTH_NOT_ALLOWED
-  Expected: [1920]
-  Actual:   1280
-```
-
-This example is an excerpt from the documented report format. OutSpec does
-not modify the source file. Reusable profiles and structured reports make it
-easier to repeat the same checks in a terminal or automated workflow.
+[Build and test history](https://github.com/lowlevelbtw/OutSpec/actions)
 
 ## Quick start
 
-The bundled example profile is a illustrative 1080p MP4 delivery check: H.264 video, AAC stereo sound at 48 kHz, and an allowed frame rate of either 25 fps or 30000/1001 fps. You can change those requirements for your own workflow.
+The bundled example profile is an illustrative 1080p MP4 delivery check: H.264 video, AAC stereo sound at 48 kHz, and an allowed frame rate of either 25 fps or 30000/1001 fps. You can change those requirements for your own workflow.
 
 Install [FFmpeg/FFprobe](https://ffmpeg.org/download.html) and Rust 1.85 or newer. Ensure `ffprobe` is available on your PATH.
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="277" viewBox="0 0 760 277" role="img" aria-label="Illustrative width comparison for video delivery">
+<rect width="760" height="277" rx="7" fill="#222223"/>
+<g font-family="sans-serif" fill="#ebdfcf"><text x="22" y="32" font-size="20" font-weight="bold" letter-spacing="2">DELIVERY CHECK</text>
+<text x="448" y="72" font-size="22">Required width</text><text x="448" y="112" font-size="39" font-weight="bold">1920 px</text><text x="448" y="151" font-size="22">Actual width</text><text x="448" y="193" font-size="39" font-weight="bold" fill="#ffad79">1280 px</text></g>
+<rect x="28" y="56" width="371" height="209" stroke="#d4c4b3" stroke-width="2" fill="none"/>
+<rect x="90" y="91" width="247" height="139" fill="#503d32" stroke="#ffad79" stroke-width="2"/><path d="M28 48h371M28 44v8m371-8v8" stroke="#d4c4b3" stroke-width="2"/>
+<path d="M90 237h247m-247-4v8m247-8v8" stroke="#ffad79" stroke-width="2"/>
+<text x="448" y="243" font-family="monospace" font-size="24" font-weight="bold" fill="#ffad79">FAIL · WIDTH</text></svg>
