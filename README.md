@@ -20,9 +20,11 @@
 
 ## Overview
 
-OutSpec checks audio and video files against reusable delivery specifications. Define the requirements in TOML, inspect a local file, and get a clear result describing what passed, what failed, and what needs to change.
+You finish a video export, then find that it has the wrong resolution, frame rate or audio format. Catching that before delivery is faster than waiting for a rejection and exporting again.
 
-Built for editors, media teams and developers who want consistent delivery checks without manually inspecting every export.
+OutSpec checks audio and video files against reusable delivery specifications. Write the requirements in TOML, inspect a local file, and get a report of which requirements passed, which failed and what to fix.
+
+It is built for editors, media teams and developers who repeat the same delivery checks.
 
 - **Repeatable:** version-controlled delivery profiles.
 - **Read-only:** media inspection without modifying the source file.
@@ -30,6 +32,8 @@ Built for editors, media teams and developers who want consistent delivery check
 - **Automation-ready:** terminal, JSON and Markdown reports with predictable exit codes.
 
 ## Quick start
+
+The bundled example profile is a illustrative 1080p MP4 delivery check: H.264 video, AAC stereo sound at 48 kHz, and an allowed frame rate of either 25 fps or 30000/1001 fps. You can change those requirements for your own workflow.
 
 Install [FFmpeg/FFprobe](https://ffmpeg.org/download.html) and Rust 1.85 or newer. Ensure `ffprobe` is available on your PATH.
 
