@@ -1,21 +1,28 @@
-# OutSpec
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lowlevelbtw/OutSpec/main/assets/outspec-hero.webp" alt="A cinematic media frame with offset technical delivery outlines" width="760">
+</p>
 
-Check your media export against a delivery specification before handing it off.
+<h1 align="center">OutSpec</h1>
 
-![Illustrative media delivery check: required width 1920 pixels, measured width 1280 pixels, failed.](assets/readme-delivery.svg)
+<p align="center"><strong>Check your export before handing it off.</strong></p>
 
-OutSpec is a Rust command-line tool that reads media metadata with FFprobe and
-checks it against a reusable TOML profile. It reports exactly which configured
-requirements passed or failed without modifying the file.
+<p align="center">A local Rust CLI for media delivery validation.</p>
 
-[Quick start](#quick-start) · [Profiles](docs/PROFILE_REFERENCE.md) · [Report format](docs/REPORT_SCHEMA.md)
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/PROFILE_REFERENCE.md">Profiles</a> ·
+  <a href="docs/REPORT_SCHEMA.md">Reports</a> ·
+  <a href="https://github.com/lowlevelbtw/OutSpec/actions">CI</a>
+</p>
 
-The illustration is based on the documented width-mismatch diagnostic.
+---
+
+OutSpec reads media metadata with FFprobe and compares it with a reusable
+TOML delivery profile. It reports exactly which configured requirements passed
+or failed without modifying the source file.
 
 <a id="overview"></a>
 <a id="know-what-failed"></a>
-
-[Build and test history](https://github.com/lowlevelbtw/OutSpec/actions)
 
 ## Quick start
 
