@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="104" viewBox="0 0 420 104" role="img" aria-labelledby="title">
+  <title id="title">OutSpec</title>
+  <rect width="420" height="104" rx="16" fill="#292f38"/>
+  <g transform="translate(25 21)" fill="none" stroke="#f2bd72" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="2" width="63" height="57" rx="8" stroke-width="4.5"/>
+    <path d="M2 15h63M14 2v13M50 2v13" stroke-width="3"/>
+    <path d="m21 34 9 9 18-18" stroke="#fff" stroke-width="5"/>
+  </g>
+  <text x="112" y="67" font-family="system-ui, sans-serif" font-size="48" font-weight="650" letter-spacing="-1.8" fill="#fff">OutSpec</text>
+</svg>

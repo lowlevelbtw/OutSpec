@@ -1,35 +1,39 @@
-<h1 align="center">OutSpec</h1>
-<p align="center"><strong>Media delivery, checked.</strong></p>
-<p align="center">A local media validation CLI built with Rust and FFprobe.</p>
+<p align="center">
+  <img src="assets/wordmark.svg" alt="OutSpec" width="350">
+</p>
+
+<p align="center">Check media files against delivery specifications before sending them.</p>
 
 <p align="center">
-  <a href="https://github.com/lowlevelbtw/OutSpec/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lowlevelbtw/OutSpec/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/Rust-1.85%2B-CE422B?style=flat-square" alt="Rust 1.85 or newer">
-  <img src="https://img.shields.io/badge/Windows%20%2F%20Linux-x86--64-64748b?style=flat-square" alt="Windows and Linux x86-64">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" alt="Apache 2.0 license"></a>
+  <a href="https://github.com/lowlevelbtw/OutSpec/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/lowlevelbtw/OutSpec/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/license-Apache%202.0-695746"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/PROFILE_REFERENCE.md">Profiles</a> ·
-  <a href="docs/REPORT_SCHEMA.md">Reports</a> ·
-  <a href="#documentation">Documentation</a>
+  <a href="docs/REPORT_SCHEMA.md">Reports</a>
 </p>
 
----
+OutSpec is a local Rust CLI that inspects media with FFprobe and compares the
+metadata with a TOML delivery profile.
 
-## Overview
+<a id="overview"></a>
 
-You finish a video export, then find that it has the wrong resolution, frame rate or audio format. Catching that before delivery is faster than waiting for a rejection and exporting again.
+## Know what failed
 
-OutSpec checks audio and video files against reusable delivery specifications. Write the requirements in TOML, inspect a local file, and get a report of which requirements passed, which failed and what to fix.
+A delivery profile can require a width of 1920 pixels. If a video is exported
+at 1280, the report names the field, expected value and actual value:
 
-It is built for editors, media teams and developers who repeat the same delivery checks.
+```text
+FAIL VIDEO_WIDTH_NOT_ALLOWED
+  Expected: [1920]
+  Actual:   1280
+```
 
-- **Repeatable:** version-controlled delivery profiles.
-- **Read-only:** media inspection without modifying the source file.
-- **Actionable:** stable finding codes, expected and actual values, and suggested fixes.
-- **Automation-ready:** terminal, JSON and Markdown reports with predictable exit codes.
+This example is an excerpt from the documented report format. OutSpec does
+not modify the source file. Reusable profiles and structured reports make it
+easier to repeat the same checks in a terminal or automated workflow.
 
 ## Quick start
 
