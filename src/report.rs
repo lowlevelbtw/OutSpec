@@ -175,7 +175,10 @@ fn markdown_code_span(value: &str) -> String {
 fn markdown_profile_name(value: &str) -> String {
     let mut escaped = String::with_capacity(value.len());
     for ch in value.chars() {
-        if matches!(ch, '\\' | '*' | '_' | '`' | '[' | ']' | '~' | '<' | '>' | '&') {
+        if matches!(
+            ch,
+            '\\' | '*' | '_' | '`' | '[' | ']' | '~' | '<' | '>' | '&'
+        ) {
             escaped.push('\\');
         }
         escaped.push(ch);
