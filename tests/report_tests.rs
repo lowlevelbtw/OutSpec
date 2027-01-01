@@ -78,7 +78,37 @@ fn terminal_and_markdown_reports_include_summary_and_actionable_details() {
 
     let markdown = render_report(&report, ReportFormat::Markdown).expect("markdown render");
     assert!(markdown.contains("# OutSpec Validation Report (FAIL)"));
-    assert!(markdown.contains("Example 1080p Delivery"));
+    assert!(markdown.contains("- **Input:** `clip.mp4`\n"));
+    assert!(markdown.contains("- **Profile:** Example 1080p Delivery (`schema_version = 1`)\n"));
     assert!(markdown.contains("`VIDEO_WIDTH_NOT_ALLOWED`"));
     assert!(markdown.contains("`video[0].width`"));
+}
+
+#[test]
+fn markdown_preserves_literal_input_backticks_and_profile_emphasis() {
+    let mut report = sample_failing_report();
+    report.profile.name = "Premiere *Client* _Master_".to_string();
+    for (input, expected) in [
+        (
+            "Scene `A` final.mp4",
+            "- **Input:** `` Scene `A` final.mp4 ``\n",
+        ),
+        ("``Scene``.mp4", "- **Input:** ``` ``Scene``.mp4 ```\n"),
+        ("clip.mp4", "- **Input:** `clip.mp4`\n"),
+    ] {
+        report.input = input.to_string();
+        let markdown = render_report(&report, ReportFormat::Markdown).expect("markdown render");
+        assert!(markdown.contains(expected), "{markdown}");
+        assert!(markdown.contains(r"- **Profile:** Premiere \*Client\* \_Master\_"));
+        let terminal = render_report(&report, ReportFormat::Terminal).expect("terminal render");
+        assert!(terminal.contains(format!("Input:   {input}\n").as_str()));
+        assert!(terminal.contains("Profile: Premiere *Client* _Master_"));
+        let json = render_report(&report, ReportFormat::Json).expect("json render");
+        let parsed: Value = serde_json::from_str(&json).expect("valid JSON");
+        assert_eq!(parsed["input"].as_str(), Some(input));
+        assert_eq!(
+            parsed["profile"]["name"].as_str(),
+            Some(report.profile.name.as_str())
+        );
+    }
 }
