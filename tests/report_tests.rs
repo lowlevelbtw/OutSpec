@@ -89,7 +89,10 @@ fn markdown_preserves_literal_input_backticks_and_profile_emphasis() {
     let mut report = sample_failing_report();
     report.profile.name = "Premiere *Client* _Master_".to_string();
     for (input, expected) in [
-        ("Scene `A` final.mp4", "- **Input:** `` Scene `A` final.mp4 ``\n"),
+        (
+            "Scene `A` final.mp4",
+            "- **Input:** `` Scene `A` final.mp4 ``\n",
+        ),
         ("``Scene``.mp4", "- **Input:** ``` ``Scene``.mp4 ```\n"),
         ("clip.mp4", "- **Input:** `clip.mp4`\n"),
     ] {
@@ -103,6 +106,9 @@ fn markdown_preserves_literal_input_backticks_and_profile_emphasis() {
         let json = render_report(&report, ReportFormat::Json).expect("json render");
         let parsed: Value = serde_json::from_str(&json).expect("valid JSON");
         assert_eq!(parsed["input"].as_str(), Some(input));
-        assert_eq!(parsed["profile"]["name"].as_str(), Some(report.profile.name.as_str()));
+        assert_eq!(
+            parsed["profile"]["name"].as_str(),
+            Some(report.profile.name.as_str())
+        );
     }
 }
